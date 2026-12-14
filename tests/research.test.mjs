@@ -176,14 +176,61 @@ test('明确检索与自主联网都要求有效引用，深度研究沿用更�
   assert.equal(result.reply, '景点说明[1]。')
 })
 
-test('非公开、含凭据或超出数量限制的网址不会提交给模型', async () => {
+test('飞猪分享链接和简洁链接去重后核实原文，不向模型发送分享字段，截图可补充无法读取的页面', async () => {
+  const product = {
+    url: 'https://h5.m.fliggy.hk/app/trip/rx-travel-detail/pages/index?id=987654321',
+    title: '行程详情',
+  }
+  const tail = '&shareId=mock&__password=' + encodeURIComponent('确认示例 口令') + '&_projVer=2.0.35'
+  const note = '第3天安排套餐B，保留其他天'
+  const body = {
+    ...chat,
+    day: 2,
+    trip: { ...chat.trip, days: Array.from({ length: 3 }, () => ({ stops: [] })) },
+    message: product.url + ' ' + product.url + tail + note,
+  }
+  const check = mock([
+    output(page(product.url), answer('已确认套餐。', [product])),
+    output(plan('已确认[1]。')),
+  ])
+  const result = await check.send(body)
+  assert.deepEqual(result.sources, [product])
+  const first = JSON.parse(check.requests[0].body.input[0].content)
+  assert.deepEqual(first.urls, [product.url])
+  assert.equal(first.currentDay, 3)
+  assert.ok(first.question.includes(note))
+  assert.doesNotMatch(JSON.stringify(check.requests), /shareId|__password|_projVer/)
+  await assert.rejects(
+    mock([output(page(product.url), answer('LINK_UNREADABLE', [product]))]).send(body),
+    (e) => e.status === 502 && /飞猪.*截图/.test(e.message),
+  )
+  const withImage = mock([
+    output(page(product.url), answer('LINK_UNREADABLE', [product])),
+    output(plan('按图整理。')),
+  ])
+  const fallback = await withImage.send({ ...body, images: [image], imageMode: 'plan' })
+  assert.match(fallback.notice, /图片/)
+  const text = withImage.requests[1].body.input[0].content[0].text
+  assert.ok(text.includes(note))
+  assert.doesNotMatch(text, /fliggy|shareId|__password|_projVer/)
+})
+
+test('普通分享链接查询参数和片段名称不影响打开与引用', async () => {
+  for (const suffix of ['&access_token=demo', '#session=demo', '&__password=demo', '&code=123&ticket=abc']) {
+    const item = { ...source, url: source.url + suffix }
+    const check = mock([output(page(item.url), answer('确认方案。', [item])), output(plan('可参考[1]。'))])
+    const result = await check.send({ ...visit, message: '读一下 ' + item.url })
+    assert.deepEqual(JSON.parse(check.requests[0].body.input[0].content).urls, [item.url])
+    assert.deepEqual(result.sources, [item])
+  }
+})
+
+test('非公开、带用户信息或超出数量限制的网址不会提交给模型', async () => {
   const { send, requests } = mock([])
   for (const link of [
     'http://localhost/secret',
     'http://127.0.0.1/home',
     'https://user:pass@visit.example.org/path',
-    source.url + '&access_token=not-public',
-    source.url + '#session=not-public',
     [1, 2, 3, 4].map((i) => 'https://example.org/' + i).join(' '),
   ])
     await assert.rejects(send({ ...visit, message: '读取 ' + link }), { status: 400 })

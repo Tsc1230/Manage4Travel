@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { extractLinks, safeUrl } from './web-evidence.mjs'
+import { mapLinks, retainedUrl } from './web-evidence.mjs'
 
 const root = '/api/conversations'
 const fields = 'id,trip_id AS tripId,title,version,updated AS updatedAt'
 const statuses = ['applied', 'dismissed', 'undone']
 
 function storedText(value) {
-  let text = String(value ?? '')
+  const text = String(value ?? '')
     .trim()
     .toWellFormed()
     .replace(/data:image\/[^;,\s]+;base64,[\w+/=]+/gi, '[图片]')
-  for (const url of extractLinks(text)) text = text.replace(url, () => safeUrl(url) || '[已隐藏链接]')
-  return text
+  return mapLinks(text, (link) => retainedUrl(link) || '[已隐藏链接]')
 }
 
 // Do not persist request payloads or provider responses. Each row is one
@@ -22,9 +21,10 @@ function replyFor(turn, result) {
   if (result.notice) reply.notice = storedText(result.notice)
   if (result.activity?.length) reply.activity = result.activity.slice(0, 32).map(storedText)
   if (result.sources?.length)
-    reply.sources = result.sources.slice(0, 12).flatMap((source) => {
-      const url = safeUrl(source.url)
-      return url ? [{ url, title: storedText(source.title) || new URL(url).hostname }] : []
+    reply.sources = result.sources.slice(0, 12).map((source) => {
+      const url = retainedUrl(source.url)
+      // Keep the position so later [n] references still point at the right page.
+      return url ? { url, title: storedText(source.title) || new URL(url).hostname } : { url: '', title: '' }
     })
   if (result.changes?.length) reply.changes = result.changes
   return reply

@@ -12,7 +12,14 @@ import { createRoamServer } from '../server.mjs'
 
 const dataDir = await mkdtemp(join(tmpdir(), 'mantu-conversations-'))
 const aiEnv = { AI_MODEL: 'planner-test', AI_API_KEY: randomUUID(), AI_BASE_URL: 'https://example.invalid/v1' }
-const source = { title: '京都参观指南', url: 'https://travel.example.org/visit' }
+const source = {
+  title: '京都参观指南',
+  url: 'https://h5.m.fliggy.hk/app/trip/rx-travel-detail/pages/index?id=9999999999999',
+}
+const instruction = '第3天按京都东山套餐安排，保留其他天。'
+const shareCode = randomUUID()
+const shareTail = '&shareId=mock&__password=' + shareCode + '&_projVer=2.0.35'
+const shareFields = new RegExp('shareId|__password|_projVer|' + shareCode)
 const fact = '清水寺可参观音羽瀑布。'
 const title = '京都东山行程'
 const second = '添加京都塔'
@@ -100,7 +107,7 @@ async function createPage(account, width, register = true) {
         destination: { name: '京都', address: '日本', lat: 35.01, lng: 135.76 },
         start: '2027-04-01',
         cover: 'spring',
-        days: [{ stops: [] }],
+        days: [{ stops: [] }, { stops: [] }, { stops: [] }],
         checklist: [],
       },
     })
@@ -126,7 +133,8 @@ async function send(page, prompt, reply) {
   const res = await response
   assert.equal(res.status(), 200)
   await page.locator('.bubble.assistant').filter({ hasText: reply }).waitFor()
-  const { conversationId } = res.request().postDataJSON()
+  const { conversationId, message } = res.request().postDataJSON()
+  assert.doesNotMatch(message, shareFields)
   assert.ok(conversationId)
   return base + 'api/conversations/' + conversationId
 }
@@ -156,13 +164,20 @@ try {
   const alice = { username: '旅行甲', password: randomUUID() }
   const bob = { username: '旅行乙', password: randomUUID() }
   const a = await createPage(alice, 1440)
-  const firstPath = await send(a, '请阅读 ' + source.url, fact)
+  // A pasted share URL may touch the first Chinese character without a space.
+  const firstPath = await send(a, source.url + shareTail + instruction, fact)
   await checkCitation(a)
   assert.deepEqual(
     calls.map((c) => c.research),
     [true, false],
   )
   assert.deepEqual(calls[0].context.urls, [source.url])
+  assert.ok(calls[0].context.question.includes(instruction))
+  assert.ok(calls[1].context.message.includes(instruction))
+  assert.doesNotMatch(JSON.stringify(calls), shareFields)
+  const saved = await (await a.request.get(firstPath)).json()
+  assert.ok(saved.messages[0].content.includes(instruction))
+  assert.doesNotMatch(JSON.stringify(saved), shareFields)
   assert.ok(calls[0].tools.includes('web_search'))
   assert.ok(calls[1].context.research.facts.includes(fact))
   const first = await threads(a, 1)
@@ -232,6 +247,7 @@ try {
   await restored.locator('.thread-open').filter({ hasText: title }).click()
   await checkCitation(fresh)
   assert.equal(await fresh.locator('.bubble.user').count(), 1)
+  assert.doesNotMatch(await fresh.locator('.bubble.user').innerText(), shareFields)
   assert.equal(calls.length, 4)
   assert.deepEqual(errors, [])
   console.log(

@@ -1,6 +1,6 @@
 import { chatImages } from './images.mjs'
 import { planWithTools } from './research.mjs'
-import { safeUrl } from './web-evidence.mjs'
+import { retainedUrl } from './web-evidence.mjs'
 
 // AI only proposes a plan. Forward selected trip fields and this turn's explicit
 // image attachments, never covers, stop photos, user IDs or checklists.
@@ -255,7 +255,7 @@ function guideResult(parts, response, place, notes) {
   const sources = []
   const isNote = notePage
   function cite(source) {
-    const url = safeUrl(source?.url)
+    const url = retainedUrl(source?.url)
     if (!url) return ''
     const index = sources.findIndex((s) => s.url === url)
     if (index !== -1) return '[' + (index + 1) + ']'
@@ -308,7 +308,7 @@ function guideResult(parts, response, place, notes) {
   }
   if (!sources.length) throw new AgentError(502, '本次检索没有返回可核验的网页来源，请稍后重试')
   const linkMarker = (raw) => {
-    const url = safeUrl(raw)
+    const url = retainedUrl(raw)
     const i = sources.findIndex((s) => s.url === url)
     return i >= 0 ? '[' + (i + 1) + ']' : ''
   }
@@ -332,7 +332,7 @@ function guideResult(parts, response, place, notes) {
   for (const action of notes.actions) {
     const hits = [action, ...(action.sources || [])]
     for (const hit of hits) {
-      const url = safeUrl(hit?.url)
+      const url = retainedUrl(hit?.url)
       if (
         !url ||
         !notePage(url) ||

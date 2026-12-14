@@ -1,10 +1,33 @@
 // These URLs are for hosted web search and user-visible citations only.
 // Never fetch an arbitrary URL from the application server.
 const tracking = /^(?:utm_.*|fbclid|gclid|msclkid|spm|igshid|ref_src|mc_cid|mc_eid)$/i
-const sensitive =
-  /(?:token|password|passwd|secret|authorization|credentials?|signature|session|cookie|apikey|accesskey|privatekey|^auth|^(?:pwd|key|sid|sig|jwt|otp|code|csrf|ticket|bearer)$)/i
+const fliggyDetail = '/app/trip/rx-travel-detail/pages/index'
+
+export function isFliggyDetail(url) {
+  return (
+    ['h5.m.fliggy.hk', 'h5.m.fliggy.com'].includes(url.hostname) &&
+    url.pathname.replace(/\/$/, '') === fliggyDetail
+  )
+}
+
+// The product is identified by its numeric ID. Drop the app/share envelope
+// without looking for particular field names or inspecting their contents.
+function productLink(url) {
+  if (!isFliggyDetail(url)) return
+  const ids = url.searchParams.getAll('id')
+  if (ids.length !== 1 || !/^\d{1,24}$/.test(ids[0])) return
+  const product = new URL(fliggyDetail, url.origin)
+  product.searchParams.set('id', ids[0])
+  for (const key of ['skuId', 'packageId']) {
+    const value = url.searchParams.get(key)
+    if (value && /^\d{1,24}$/.test(value)) product.searchParams.set(key, value)
+  }
+  return product.href
+}
 
 export function safeUrl(value) {
+  // Pasting a Markdown link may escape query separators or underscores.
+  if (typeof value === 'string') value = value.replace(/\\([&_])/g, '$1')
   if (
     typeof value !== 'string' ||
     value.length > 2048 ||
@@ -26,9 +49,19 @@ export function safeUrl(value) {
   )
     return
   url.hostname = host
+  const product = productLink(url)
+  if (product) return product
+  for (const key of [...url.searchParams.keys()]) if (tracking.test(key)) url.searchParams.delete(key)
+  if (url.href.length <= 2048) return url.href
+}
 
-  // Check decoded parameter names, hash-based SPA routes and embedded redirect URLs.
-  let decoded = value
+// Only used for long-lived records and shared guides, never to gate a lookup.
+const sensitive =
+  /(?:token|password|passwd|secret|authorization|credentials?|signature|session|cookie|apikey|accesskey|privatekey|^auth|^(?:pwd|key|sid|sig|jwt|otp|code|csrf|ticket|bearer)$)/i
+export function retainedUrl(value) {
+  const href = safeUrl(value)
+  if (!href) return
+  let decoded = href
   for (let pass = 0; pass <= 2; pass++) {
     for (const [, name] of decoded.matchAll(/[?&#;]([^?&#;=]*)=/g)) {
       if (sensitive.test(name.normalize('NFKC').replace(/[^a-z0-9]/gi, ''))) return
@@ -41,11 +74,10 @@ export function safeUrl(value) {
     }
   }
   if (/(?:^|[\/=])(?:sk-[a-z0-9_-]{16,}|eyJ[a-z0-9_-]+\.[a-z0-9_-]+\.[a-z0-9_-]+)/i.test(decoded)) return
-  for (const key of [...url.searchParams.keys()]) if (tracking.test(key)) url.searchParams.delete(key)
-  if (url.href.length <= 2048) return url.href
+  return href
 }
 
-const rawLink = /https?:\/\/[^\s<>"'`，。！？；：、【】（）《》“”‘’\ue200-\ue202]+/giu
+const rawLink = /https?:\/\/(?:(?!\]\(https?:\/\/)[^\s<>"'`，。！？；：、【】（）《》“”‘’\ue200-\ue202])+/giu
 function trimLink(value) {
   // Separate trailing Chinese prose but preserve path or query components in Chinese.
   let link = value
@@ -65,6 +97,22 @@ function trimLink(value) {
 export function extractLinks(text) {
   if (typeof text !== 'string') return []
   return [...text.matchAll(rawLink)].map(([raw]) => trimLink(raw))
+}
+
+// Rewrite matches once, by position. One URL may be a prefix of another,
+// or contain a literal "$&" that must never be expanded as a replacement.
+export function mapLinks(text, visit) {
+  return text.replace(rawLink, (raw) => {
+    const link = trimLink(raw)
+    return visit(link) + raw.slice(link.length)
+  })
+}
+
+export function prepareChatMessage(text) {
+  return mapLinks(text, (link) => {
+    const url = safeUrl(link)
+    return url && isFliggyDetail(new URL(url)) ? url : link
+  })
 }
 
 function annotations(response) {

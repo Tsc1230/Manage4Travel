@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cleanCitations, collectEvidence, extractLinks, safeUrl } from '../web-evidence.mjs'
+import {
+  cleanCitations,
+  collectEvidence,
+  extractLinks,
+  safeUrl,
+  retainedUrl,
+  prepareChatMessage,
+} from '../web-evidence.mjs'
 
 const a = 'https://visit.example.org/kyoto'
 const b = 'https://park.example.org/?id=20'
@@ -33,15 +40,52 @@ test('可引用的链接仅允许公开网页，剔除推广参数，保留业�
     'http://[::1]/',
     'http://169.254.169.254/',
     'https://user:pass@visit.example.org',
+    a + '?q=' + 'a'.repeat(2048),
+  ])
+    assert.equal(safeUrl(value), undefined)
+})
+
+test('网页读取不按参数名拒绝网址，长期保存单独处理', () => {
+  for (const value of [
     a + '?access_token=abc',
     a + '?API_KEY=abc',
     a + '?%74oken=abc',
     a + '#auth=abc',
     a + '?url=https%3A%2F%2Fexample.org%2F%3Fsignature%3Dabc',
     a + '?X-Amz-Signature=abc',
-    a + '?q=' + 'a'.repeat(2048),
-  ])
-    assert.equal(safeUrl(value), undefined)
+    a + '?code=demo&__password=test&key=demo&session=1',
+  ]) {
+    assert.equal(safeUrl(value), value)
+    assert.equal(retainedUrl(value), undefined)
+  }
+})
+
+test('飞猪行程分享只保留商品与套餐编号，兼容转义、重复链接和紧跟中文的说明', () => {
+  const host = 'https://h5.m.fliggy.hk'
+  const path = '/app/trip/rx-travel-detail/pages/index'
+  const base = host + path + '?id=1234567890123'
+  const share =
+    base +
+    '&_fli_online=true&shareId=mock&__password=' +
+    encodeURIComponent('示例！ 口令') +
+    '&_projVer=2.24.35'
+  const note = '第3天安排套餐B，其他天不动'
+  assert.equal(safeUrl(share), base)
+  assert.equal(retainedUrl(share), base)
+  assert.equal(prepareChatMessage(share + note), base + note)
+  assert.equal(prepareChatMessage(share.replaceAll('&', '\\&') + note), base + note)
+  assert.equal(prepareChatMessage(share.replaceAll('_', '\\_') + note), base + note)
+  assert.equal(
+    prepareChatMessage('[' + share + '](' + share + ') ' + note),
+    '[' + base + '](' + base + ') ' + note,
+  )
+  assert.equal(prepareChatMessage(base + ' ' + share + note), base + ' ' + base + note)
+  assert.equal(safeUrl(share + '&skuId=123&packageId=45'), base + '&skuId=123&packageId=45')
+  assert.equal(safeUrl(share.replace(host, host + '.example.org')), share.replace(host, host + '.example.org'))
+  assert.equal(safeUrl(share.replace(path, '/other')), share.replace(path, '/other'))
+  assert.equal(safeUrl(share.replace(host, 'http://localhost')), undefined)
+  assert.equal(safeUrl(share.replace(host, 'https://user:pass@h5.m.fliggy.hk')), undefined)
+  assert.equal(prepareChatMessage(a + '?id=1&q=$&foo=bar'), a + '?id=1&q=$&foo=bar')
 })
 
 test('识别紧贴中文语句、全角标点和 Markdown 的原始网址', () => {

@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { safeUrl } from './web-evidence.mjs'
+import { retainedUrl } from './web-evidence.mjs'
 import { coverImage } from './images.mjs'
 
 const hash = (value) => createHash('sha256').update(value).digest('hex')
@@ -10,7 +10,7 @@ const builtIn = (value) =>
     ? value
     : undefined
 const link = (value) => {
-  const url = safeUrl(value)
+  const url = retainedUrl(value)
   if (!url || /(?:[?#&;]|%23|%26|%3f)invite(?:=|%3d)|\/invite\//i.test(url)) return
   return url
 }

@@ -188,6 +188,23 @@ test('示例旅行同样要求有效登录，隐藏带凭证链接，禁止任�
   assert.throws(() => create(owner, 'kyoto-sample'), { status: 401 })
 })
 
+test('分享链接归档与模型读取独立，省略的历史来源不会令其他引用错位', (t) => {
+  const { call, create, begin, finish } = setup(t)
+  const thread = create()
+  const product = 'https://h5.m.fliggy.hk/app/trip/rx-travel-detail/pages/index?id=12345678901'
+  const message = product + '&__password=NOT_STORED&_projVer=2.5.5第3天行程'
+  const page = { title: '观光指南', url: 'https://example.org/visit' }
+  finish(owner, begin(owner, thread, { message }), {
+    reply: '第一项[1]。第二项[2]。',
+    sources: [{ title: '临时分享', url: 'https://example.org/plan?token=NOT_STORED' }, page],
+  })
+  const saved = call(owner, 'GET', thread.id)
+  assert.doesNotMatch(JSON.stringify(saved), /NOT_STORED|__password|_projVer/)
+  assert.equal(saved.messages[0].content, product + '第3天行程')
+  assert.equal(saved.messages[1].sources[0].url, '')
+  assert.deepEqual(saved.messages[1].sources[1], page)
+})
+
 test('已提交新消息后旧版本不能误改最新提案，保留完整的 12 个引用', (t) => {
   const { call, create, begin, finish } = setup(t)
   const c = create()

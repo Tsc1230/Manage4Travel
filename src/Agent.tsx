@@ -1,4 +1,5 @@
 import { AIControl, aiRevision } from './AIControl'
+import { prepareChatMessage } from '../web-evidence.mjs'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   ArrowUpRight,
@@ -285,7 +286,7 @@ function ChatSession({
     return () => dialog?.removeEventListener('paste', paste)
   }, [])
   async function send(msg: string) {
-    const message = msg.trim()
+    const message = prepareChatMessage(msg.trim())
     if ((!message && !withImages) || locked) return
     setValue('')
     setProgress('')
@@ -666,7 +667,7 @@ function ChatSession({
           ? '行程、近期对话和图片将发给所选模型。图片仅随本次发送，请遮挡隐私信息。'
           : protocol === 'chat'
             ? '当前接口仅支持对话。联网请在「模型与 API」中切换到支持网页搜索的 Responses 接口。'
-            : '对话仅自己可见。行程与近期消息会发给模型，请勿提交私密链接。'}
+            : '对话仅自己可见。行程、近期消息和链接参数可能发给模型，请只粘贴可分享的内容。'}
       </small>
     </div>
   )
