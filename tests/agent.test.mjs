@@ -37,7 +37,7 @@ test('助手必须登录，提案不修改行程，不发送无关私人字段',
     assert.doesNotMatch(init.body, /PRIVATE/)
     const body = JSON.parse(init.body)
     assert.equal(body.store, false)
-    assert.equal(body.tools, undefined)
+    assert.equal(body.tools[0].type, 'web_search')
     assert.equal(JSON.parse(body.input[0].content).currentDay, 1)
     return proposal([{ op: 'rename', name: '京都慢游', extra: 'PRIVATE' }])
   })

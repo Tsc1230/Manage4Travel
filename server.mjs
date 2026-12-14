@@ -14,6 +14,8 @@ import { createMail } from './mail.mjs'
 import { handleSearch } from './search.mjs'
 import { AgentError, createAgent } from './agent.mjs'
 import { ImageError } from './images.mjs'
+import { createDrive } from './drive.mjs'
+import { createConversations } from './conversations.mjs'
 
 const scryptAsync = promisify(scrypt)
 const sessionSeconds = 30 * 86400
@@ -231,12 +233,18 @@ export function createRoamServer({
   publicUrl = process.env.PUBLIC_URL || 'http://127.0.0.1:3000',
   transport,
   mailWorker = true,
+  driveWorker = true,
+  driveOptions = {},
 } = {}) {
   const db = openDatabase(resolve(dataDir))
   const admin = createAdmin(db, { ApiError })
   const mail = createMail(db, { ApiError, dataDir: resolve(dataDir), publicUrl, transport, audit: admin.audit })
   const aiSettings = createAISettings(db, { dataDir: resolve(dataDir), ApiError, env: aiEnv })
   const sharing = createSharing(db, { ApiError, enqueue: mail.enqueue, mailReady: mail.mailReady, publicUrl })
+  const conversations = createConversations(db, { ApiError, sharing })
+  const drive = createDrive(db, { ApiError, dataDir: resolve(dataDir), publicUrl, ...driveOptions })
+  const runBackup = () => drive.tick().catch(() => console.error('Google Drive backup worker failed'))
+  const driveTimer = driveWorker ? setInterval(runBackup, 60000).unref() : null
   const timer = mailWorker ? setInterval(mail.tick, 10000).unref() : null
   const dist = resolve(distDir)
   const limit = authLimiter()
@@ -376,6 +384,16 @@ export function createRoamServer({
       })
     }
 
+    if (route === 'GET /api/drive/callback') {
+      const result = user && (await drive.handle({ method: 'GET', path, user, url, sid }))
+      res.writeHead(303, {
+        'Referrer-Policy': 'no-referrer',
+        Location: result?.ok ? '/#drive=connected' : '/#drive=error',
+      })
+      res.end()
+      if (result?.ok && driveWorker) void runBackup()
+      return
+    }
     if (!user) throw new ApiError(401, '请先登录')
     const cover = req.method === 'GET' && path.match(/^\/api\/covers\/(upload_[a-f0-9-]{36})$/)
     if (cover) {
@@ -419,12 +437,40 @@ export function createRoamServer({
       res.once('close', () => cancel.abort())
       const chosen = aiSettings.select(user.id, body.revision)
       if (chosen.personal && admin.disabled(user.id)) throw new ApiError(403, 'AI 功能已关闭，请联系管理员')
+      const turn =
+        body.kind === 'chat' && body.conversationId !== undefined ? conversations.begin(user, body) : null
+      if (turn) body.history = turn.history
+      const streaming = body.kind === 'chat' && req.headers.accept?.includes('application/x-ndjson')
+      const event = (value) => {
+        if (res.destroyed || res.writableEnded) return
+        if (!res.headersSent)
+          res.writeHead(200, {
+            'Content-Type': 'application/x-ndjson; charset=utf-8',
+            'Cache-Control': 'no-store, no-transform',
+            'X-Accel-Buffering': 'no',
+          })
+        res.write(JSON.stringify(value) + '\n')
+      }
+      let lastProgress = ''
+      const progress = (message) => {
+        if (streaming && message !== lastProgress) event({ type: 'progress', message })
+        lastProgress = message
+      }
       const finalize = chosen.personal ? () => {} : admin.reserve(user.id, body.kind)
       let success = false
       try {
-        const result = await agent(user.id, body, cancel.signal, chosen)
+        const result = await agent(user.id, body, cancel.signal, chosen, progress)
+        if (cancel.signal.aborted) return
+        const data = turn ? { ...result, conversation: conversations.finish(user, turn, result) } : result
         success = true
-        return json(res, result)
+        if (!streaming) return json(res, data)
+        event({ type: 'result', data })
+        return res.end()
+      } catch (error) {
+        if (!res.headersSent) throw error
+        const known = error instanceof ApiError || error instanceof AgentError || error instanceof ImageError
+        event({ type: 'error', error: known ? error.message : '未能完成这次对话，请稍后重试' })
+        return res.end()
       } finally {
         finalize(success)
       }
@@ -448,9 +494,21 @@ export function createRoamServer({
     }
     const method = req.method
     const body = ['POST', 'PUT', 'PATCH'].includes(method)
-      ? await readJson(req, method === 'PUT' ? 1536 * 1024 : 8192)
+      ? await readJson(req, method === 'PUT' || route === 'POST /api/backups/restore' ? 1536 * 1024 : 8192)
       : {}
     const context = { method, path, user, body }
+    if (path === '/api/drive' || path.startsWith('/api/drive/')) {
+      const result = await drive.handle({ ...context, url, sid })
+      if (result === undefined) throw new ApiError(404, '未找到备份操作')
+      json(res, result)
+      if (route === 'POST /api/drive/backup' && driveWorker) void runBackup()
+      return
+    }
+    if (path === '/api/conversations' || path.startsWith('/api/conversations/')) {
+      const result = conversations.handle({ ...context, url })
+      if (result !== undefined) return json(res, result)
+      throw new ApiError(404, '未找到对话')
+    }
     if (/^\/api\/(admin\/mail|reminders|email)(?:\/|$)/.test(path)) {
       const result = await mail.handle(context)
       return json(res, result)
@@ -472,6 +530,8 @@ export function createRoamServer({
   })
   server.once('close', () => {
     clearInterval(timer)
+    clearInterval(driveTimer)
+    drive.close()
     db.close()
   })
   return server

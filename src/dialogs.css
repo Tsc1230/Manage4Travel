@@ -138,6 +138,17 @@ dialog::backdrop {
   flex-direction: column;
   gap: 12px;
 }
+.backup-preview {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  background: #faf9f7;
+  overflow-wrap: anywhere;
+}
+.backup-preview .form-actions {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
 .library-modal,
 .guide-modal,
 .export-modal {

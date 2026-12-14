@@ -1,4 +1,5 @@
 import { AIControl } from './AIControl'
+import { DriveBackup } from './Drive'
 import { useEffect, useState, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -74,8 +75,8 @@ function App() {
   const [mapView, setMapView] = useState(false)
   const [toast, setToast] = useState('')
   const timer = useRef(0)
-  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([])
   const [err, setErr] = useState('')
+  const [driveView, setDriveView] = useState('')
   useEffect(() => {
     const resize = () => setCompact(screen.matches)
     screen.addEventListener('change', resize)
@@ -85,6 +86,16 @@ function App() {
     if (!db.ready) return
     function navigate() {
       const hash = new URLSearchParams(location.hash.slice(1))
+      if (hash.has('drive')) {
+        setDriveView(hash.get('drive') || 'setup')
+        history.replaceState(null, '', location.pathname + location.search)
+        setPanel('account')
+        if (!db.user) {
+          afterLogin.current = 'account'
+          setReason('请登录后设置 Google Drive 自动备份。')
+        }
+        return
+      }
       const token = hash.get('invite')
       const target = hash.get('trip')
       if (!token && !target) return
@@ -128,9 +139,6 @@ function App() {
     document.title = trip.title + ' · 漫途'
   }, [trip.title])
   useEffect(() => {
-    setMessages([])
-  }, [trip.id, db.user?.id])
-  useEffect(() => {
     setErr('')
   }, [panel])
   function notify(msg: string) {
@@ -139,6 +147,7 @@ function App() {
     timer.current = window.setTimeout(() => setToast(''), 2400)
   }
   const close = () => {
+    setDriveView('')
     setToken('')
     afterLogin.current = null
     tripLink.current = ''
@@ -444,6 +453,10 @@ function App() {
                 setPanel('deleteTrip')
               }}
               importTrips={() => setPanel('import')}
+              restored={(id) => {
+                openById(id)
+                notify('已恢复为新的私人旅行')
+              }}
             />
           )}
           {(panel === 'create' || panel === 'edit') && (
@@ -550,47 +563,56 @@ function App() {
             </div>
           )}
           {panel === 'account' && (
-            <Account
-              db={db}
-              reason={reason}
-              done={(msg) => {
-                if (msg !== '密码已更新') {
-                  setId('')
-                  changeDay(0)
-                  setMapView(false)
-                }
-                if ((msg === '登录成功' || msg === '注册成功') && tripLink.current) openById(tripLink.current)
-                else if ((msg === '登录成功' || msg === '注册成功') && db.guestTrips.length) setPanel('import')
-                else if ((msg === '登录成功' || msg === '注册成功') && afterLogin.current) {
-                  setPanel(afterLogin.current)
-                  afterLogin.current = null
-                } else close()
-                notify(msg)
-              }}
-            >
-              {db.user && (
-                <>
-                  <AIControl userId={db.user.id} />
-                  <Quota userId={db.user.id} />
-                  <div className="account-links">
-                    {db.user.admin && (
-                      <button type="button" className="btn" onClick={() => setPanel('admin')}>
-                        <ShieldCheck size={15} />
-                        管理中心
-                      </button>
-                    )}
-                    <button type="button" className="btn" onClick={() => access('notifications')}>
-                      <Bell size={15} />
-                      邮箱提醒
-                    </button>
-                    <button type="button" className="btn" onClick={() => setPanel('export')}>
-                      <Download size={15} />
-                      导出
-                    </button>
-                  </div>
-                </>
+            <div className="form">
+              {driveView === 'error' && (
+                <span className="error-text" role="alert">
+                  未能连接 Google Drive，请重新发起授权。
+                </span>
               )}
-            </Account>
+              {db.user && <DriveBackup userId={db.user.id} admin={db.user.admin} expanded={!!driveView} />}
+              <Account
+                db={db}
+                reason={reason}
+                done={(msg) => {
+                  if (msg !== '密码已更新') {
+                    setId('')
+                    changeDay(0)
+                    setMapView(false)
+                  }
+                  if ((msg === '登录成功' || msg === '注册成功') && tripLink.current) openById(tripLink.current)
+                  else if ((msg === '登录成功' || msg === '注册成功') && db.guestTrips.length && !driveView)
+                    setPanel('import')
+                  else if ((msg === '登录成功' || msg === '注册成功') && afterLogin.current) {
+                    setPanel(afterLogin.current)
+                    afterLogin.current = null
+                  } else close()
+                  notify(msg)
+                }}
+              >
+                {db.user && (
+                  <>
+                    <AIControl userId={db.user.id} />
+                    <Quota userId={db.user.id} />
+                    <div className="account-links">
+                      {db.user.admin && (
+                        <button type="button" className="btn" onClick={() => setPanel('admin')}>
+                          <ShieldCheck size={15} />
+                          管理中心
+                        </button>
+                      )}
+                      <button type="button" className="btn" onClick={() => access('notifications')}>
+                        <Bell size={15} />
+                        邮箱提醒
+                      </button>
+                      <button type="button" className="btn" onClick={() => setPanel('export')}>
+                        <Download size={15} />
+                        导出
+                      </button>
+                    </div>
+                  </>
+                )}
+              </Account>
+            </div>
           )}
           {panel === 'import' && (
             <LocalImport
@@ -604,14 +626,13 @@ function App() {
             />
           )}
           {panel === 'check' && <Checklist trip={trip} save={db.save} />}
-          {panel === 'export' && <Export trip={trip} />}
+          {panel === 'export' && <Export trip={trip} db={db} />}
           {panel === 'chat' && db.user && (
             <Chat
               trip={trip}
               userId={db.user.id}
               day={day}
-              messages={messages}
-              setMessages={setMessages}
+              key={db.user.id + '-' + trip.id}
               apply={(t, d) => {
                 db.save(t)
                 changeDay(d < 0 ? day : d)

@@ -19,6 +19,9 @@ backups/
 *.db-shm
 *.db-wal
 .mail-key
+client_secret*.json
+credentials.json
+*.oauth.json
 *.pem
 *.key
 *.p12

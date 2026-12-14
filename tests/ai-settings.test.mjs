@@ -41,7 +41,7 @@ async function fixture(t, configured = true) {
       requests.push({ url, body, auth: options.headers.Authorization, redirect: options.redirect })
       if (body.model === 'refuse') return new Response(options.headers.Authorization, { status: 401 })
       if (body.messages) return Response.json({ choices: [{ message: { content } }] })
-      if (body.tools)
+      if (body.tool_choice === 'required')
         return Response.json({
           output: [
             {

@@ -1,0 +1,96 @@
+.chat .chat-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chat-context > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.web-capability,
+.chat-activity {
+  color: #536962;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.web-capability {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chat .working {
+  overflow-wrap: anywhere;
+}
+.chat-activity {
+  margin-bottom: 6px;
+}
+.chat-notice {
+  color: #854f1e;
+  font-size: 13px;
+  background: #fff1dd;
+  border-radius: 7px;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  line-height: 1.5;
+}
+.chat-citation,
+.chat-sources a > span:first-child {
+  background: #ffe7d8;
+  color: #9e371e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  border-radius: 6px;
+}
+.chat-citation {
+  display: inline-block;
+  padding: 0 5px;
+  margin-inline: 2px;
+  vertical-align: 2px;
+}
+.chat-citation:hover {
+  background: var(--accent);
+  color: white;
+}
+.chat-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e5e0dc;
+  gap: 5px;
+}
+.chat-sources a {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px 10px;
+  color: var(--accent);
+  font-size: 13px;
+  background: white;
+  border-radius: 10px;
+  line-height: 1.45;
+}
+.chat-sources a:hover {
+  box-shadow: inset 0 0 0 1px #e9bba7;
+}
+.chat-sources a > span:first-child {
+  flex: none;
+  min-width: 21px;
+  text-align: center;
+}
+.chat-sources a > span:nth-child(2),
+.chat-sources small {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.chat-sources small {
+  display: block;
+  color: #606b77;
+  font-size: 11px;
+}
+.chat-sources svg {
+  margin-left: auto;
+}

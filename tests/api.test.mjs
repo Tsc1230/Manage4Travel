@@ -229,3 +229,99 @@ test('新建旅行带封面，登录鉴权读取，重启可见，撤换后原�
   await api('PUT', path, { cookie, body: { ...trip, cover: 'kyoto' } })
   await api('GET', src, { cookie, status: 404 })
 })
+
+test('行程备份随附封面，仅创建者可下载，导入新建私有副本并校验内容', async (t) => {
+  const { api, restart } = await fixture(t)
+  const { cookie } = await api('POST', 'register', { body: account })
+  const second = await api('POST', 'register', { body: { ...account, username: '另一用户' } })
+  const cover =
+    'data:image/jpeg;base64,' +
+    readFileSync(new URL('../public/photos/inari.jpg', import.meta.url)).toString('base64')
+  const destination = { name: '京都', address: '日本', lat: 35, lng: 135.7 }
+  const stop = { ...destination, id: 's1', mode: 'walk', start: '09:30', end: '10:20', note: '散步' }
+  const plan = {
+    id: 'backup-trip',
+    title: '回忆',
+    destination,
+    days: [{ stops: [stop] }],
+    cover,
+    start: '2025-03-30',
+    checklist: [{ id: 'c1', text: '雨伞', done: true }],
+    hidden: 'excluded',
+  }
+  const original = await api('PUT', 'trips/backup-trip', { cookie, body: plan })
+  await api('GET', 'backups/backup-trip', { status: 401 })
+  await api('GET', 'backups/backup-trip', { cookie: second.cookie, status: 404 })
+  const { format, version, trip } = await api('GET', 'backups/backup-trip', { cookie })
+  assert.equal(trip.hidden, undefined)
+  assert.equal(trip.cover === cover, true)
+  assert.deepEqual(trip.days, plan.days)
+  const body = { format, version, trip: { ...trip, role: 'editor', shared: true, admin: true } }
+  const path = 'backups/restore'
+  await api('POST', path, { cookie, body: { ...body, version: 2 }, status: 400 })
+  for (const change of [
+    { days: [] },
+    { cover: original.trip.cover },
+    { cover: 'data:image/jpeg;base64,AA==' },
+    { start: '2025-02-30' },
+    { destination: { ...destination, lat: 91 } },
+  ]) {
+    await api('POST', path, { cookie, body: { ...body, trip: { ...trip, ...change } }, status: 400 })
+  }
+  const { trip: copy } = await api('POST', path, { cookie, body })
+  assert.notEqual(copy.id, trip.id)
+  assert.notEqual(copy.cover, original.trip.cover)
+  assert.equal(copy.shared, false)
+  assert.equal(copy.role, 'owner')
+  assert.equal(copy.admin, undefined)
+  assert.equal(copy.version, 1)
+  await restart()
+  assert.equal((await api('GET', 'trips', { cookie })).trips.length, 2)
+  assert.equal((await api('GET', 'backups/' + copy.id, { cookie })).trip.cover === cover, true)
+  await api('GET', 'backups/' + copy.id, { cookie: second.cookie, status: 404 })
+})
+
+test('云盘授权回调绑定浏览器会话，自动备份可跨重启，断开后拒绝备份', async (t) => {
+  const uploads = []
+  const { api, request, restart } = await fixture(t, {
+    publicUrl: 'https://mantu.example.org',
+    driveOptions: {
+      env: { GOOGLE_CLIENT_ID: 'demo.apps.googleusercontent.com', GOOGLE_CLIENT_SECRET: 'demo-only' },
+      request: async (url) => {
+        assert.equal(url, 'https://oauth2.googleapis.com/token')
+        return Response.json({ refresh_token: 'mock-refresh', access_token: 'mock-access' })
+      },
+      upload: async (_, opts) => {
+        uploads.push(opts.userId)
+        return { folderId: 'demo', uploaded: 1 }
+      },
+    },
+  })
+  const { cookie, user } = await api('POST', 'register', { body: account })
+  const other = await api('POST', 'register', { body: { ...account, username: '第二个账号' } })
+  const { url } = await api('POST', 'drive/connect', { cookie, body: {} })
+  const query = new URL(url).searchParams
+  assert.equal(query.get('redirect_uri'), 'https://mantu.example.org/api/drive/callback')
+  const callback = async (cookie) => {
+    const r = await request('/api/drive/callback?code=demo&state=' + query.get('state'), {
+      headers: { cookie },
+      redirect: 'manual',
+    })
+    assert.equal(r.status, 303)
+    return r.headers.get('location')
+  }
+  assert.equal(await callback(other.cookie), '/#drive=error')
+  assert.equal(await callback(cookie), '/#drive=connected')
+  assert.equal(await callback(cookie), '/#drive=error')
+  assert.deepEqual(uploads, [user.id])
+  await restart()
+  const status = await api('GET', 'drive', { cookie })
+  assert.equal(status.connected, true)
+  assert.ok(status.lastSuccess)
+  assert.doesNotMatch(JSON.stringify(status), /mock-refresh|mock-access|demo-only/)
+  assert.equal((await api('GET', 'drive', { cookie: other.cookie })).connected, false)
+  await api('POST', 'drive/backup', { cookie, body: {} })
+  assert.deepEqual(uploads, [user.id, user.id])
+  await api('POST', 'drive/disconnect', { cookie, body: {} })
+  await api('POST', 'drive/backup', { cookie, body: {}, status: 409 })
+})

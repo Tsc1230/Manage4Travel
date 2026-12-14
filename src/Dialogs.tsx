@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { type Trip, dateRange, photo, countStops, tripText, uid, sample } from './model'
-import type { useTrips } from './useTrips'
+import { tripRequest, type useTrips } from './useTrips'
 type DB = ReturnType<typeof useTrips>
 
 export function Modal({
@@ -180,18 +180,118 @@ export function Account({
   )
 }
 
+type TripBackup = { format: 'mantu.trip'; version: 1; trip: Trip }
+function RestoreBackup({ db, restored }: { db: DB; restored: (id: string) => void }) {
+  const file = useRef<HTMLInputElement>(null)
+  const [backup, setBackup] = useState<TripBackup>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function read(input: HTMLInputElement) {
+    const source = input.files?.[0]
+    input.value = ''
+    if (!source || busy) return
+    setError('')
+    setBusy(true)
+    try {
+      if (source.size > 1536 * 1024) throw new Error()
+      const data = JSON.parse(await source.text())
+      if (
+        data?.format !== 'mantu.trip' ||
+        data.version !== 1 ||
+        typeof data.trip?.title !== 'string' ||
+        !Array.isArray(data.trip.days) ||
+        !data.trip.days.length ||
+        typeof data.trip.start !== 'string'
+      )
+        throw new Error()
+      setBackup(data)
+    } catch {
+      setError('请从网盘或本机选择漫途导出的行程 JSON 文件，最大 1.5 MB。')
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function restore() {
+    if (!backup || busy) return
+    setError('')
+    setBusy(true)
+    try {
+      const { trip } = await tripRequest<{ trip: Trip }>('backups/restore', 'POST', backup, db.user)
+      setBackup(undefined)
+      try {
+        await db.refresh()
+      } catch {
+        setError('副本已保存。请刷新页面查看，无需重复恢复。')
+        return
+      }
+      restored(trip.id)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '恢复失败，请稍后重试')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="restore-backup">
+      <input
+        ref={file}
+        type="file"
+        accept=".json,application/json"
+        aria-label="选择行程备份"
+        hidden
+        onChange={(e) => void read(e.currentTarget)}
+      />
+      {backup ? (
+        <div className="backup-preview">
+          <b>{backup.trip.title.slice(0, 300)}</b>
+          <p className="subtext">
+            {backup.trip.start.slice(0, 10)} · {backup.trip.days.length} 天
+          </p>
+          <p className="subtext">恢复为新的私人旅行，原行程和共享设置保持不变。</p>
+          <div className="form-actions">
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={() => {
+                setBackup(undefined)
+                setError('')
+              }}
+            >
+              取消
+            </button>
+            <button className="btn primary" disabled={busy} onClick={restore}>
+              {busy ? '恢复中…' : '恢复为私人副本'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button className="text-button" disabled={busy} onClick={() => file.current?.click()}>
+          <Import size={16} />
+          从备份恢复旅行
+        </button>
+      )}
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
 export function Library({
   db,
   open,
   create,
   remove,
   importTrips,
+  restored,
 }: {
   db: DB
   open: (t: Trip) => void
   create: () => void
   remove: (t: Trip) => void
   importTrips: () => void
+  restored: (id: string) => void
 }) {
   return (
     <div className="library">
@@ -202,6 +302,7 @@ export function Library({
           新建旅行
         </button>
       </div>
+      {db.user && <RestoreBackup key={db.user.id} db={db} restored={restored} />}
       {db.user && db.guestTrips.length > 0 && (
         <button className="text-button" onClick={importTrips}>
           <Import size={16} />
@@ -349,14 +450,50 @@ export function Checklist({ trip, save }: { trip: Trip; save: (t: Trip) => void 
     </div>
   )
 }
-export function Export({ trip }: { trip: Trip }) {
+export function Export({ trip, db }: { trip: Trip; db: DB }) {
   const [copied, setCopied] = useState(false)
-  const [err, setErr] = useState(false)
+  const [err, setErr] = useState('')
+  const [saving, setSaving] = useState(false)
+  function download(name: string, blob: Blob) {
+    const a = document.createElement('a')
+    a.download = name
+    a.href = URL.createObjectURL(blob)
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  async function backup() {
+    setSaving(true)
+    setErr('')
+    try {
+      const saved = await db.ensureSaved(trip)
+      const data = await tripRequest<TripBackup>(
+        'backups/' + encodeURIComponent(saved.id),
+        'GET',
+        undefined,
+        db.user,
+      )
+      download(data.trip.title + '.json', new Blob([JSON.stringify(data)], { type: 'application/json' }))
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : '下载备份失败，请稍后重试')
+    } finally {
+      setSaving(false)
+    }
+  }
   const content = tripText(trip)
   return (
     <div className="form">
       <pre className="export-preview">{content}</pre>
-      {err && <span className="error-text">浏览器未允许复制，请从预览中选择文本。</span>}
+      {err && (
+        <span className="error-text" role="alert">
+          {err}
+        </span>
+      )}
+      {db.user && trip.role === 'owner' && (
+        <button className="text-button" onClick={backup} disabled={saving}>
+          <Download size={15} />
+          {saving ? '正在准备备份…' : '下载可恢复的行程备份（JSON）'}
+        </button>
+      )}
       <div className="form-actions">
         <button
           className="btn"
@@ -365,7 +502,7 @@ export function Export({ trip }: { trip: Trip }) {
               await navigator.clipboard.writeText(content)
               setCopied(true)
             } catch {
-              setErr(true)
+              setErr('浏览器未允许复制，请从预览中选择文本。')
             }
           }}
         >
@@ -375,11 +512,7 @@ export function Export({ trip }: { trip: Trip }) {
         <button
           className="btn primary"
           onClick={() => {
-            const a = document.createElement('a')
-            a.download = trip.title + '.txt'
-            a.href = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }))
-            a.click()
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+            download(trip.title + '.txt', new Blob([content], { type: 'text/plain;charset=utf-8' }))
           }}
         >
           <Download size={15} />

@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { coverImage } from './images.mjs'
+import { exportTrip, portableTrip } from './drive-upload.mjs'
 
 const dayMs = 86400000
 const hash = (value) => createHash('sha256').update(value).digest('hex')
@@ -549,6 +550,26 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
       return { ...summary(i), email: i.email[0] + '***' + i.email.slice(i.email.indexOf('@')) }
     }
     const user = active(session)
+    const backup = method === 'GET' && path.match(/^\/api\/backups\/([a-zA-Z0-9_-]{1,100})$/)
+    if (backup) {
+      const snapshot = exportTrip(db, user.id, backup[1])
+      if (!snapshot) fail(404, '未找到可备份的行程')
+      return snapshot
+    }
+    if (method === 'POST' && path === '/api/backups/restore') {
+      const source = body.trip
+      if (body.format !== 'mantu.trip' || body.version !== 1 || typeof source?.cover !== 'string')
+        fail(400, '请使用漫途导出的行程备份文件')
+      const { cover } = source
+      const clean = { ...source, cover: cover.startsWith('data:') ? 'spring' : cover }
+      if (!cover || cover.startsWith('upload_') || !shareable(clean))
+        fail(400, '备份中的日期、地点、清单或封面无效')
+      // Always create a new private trip. Never trust the ID, role or ACL inside a file.
+      const id = randomUUID()
+      const draft = portableTrip(clean, id, Date.now(), clean.cover)
+      if (!shareable(draft)) fail(400, '备份中的行程内容无效')
+      return save(user, id, lookup(user, id, true), { ...draft, cover, version: 0 })
+    }
     if (method === 'GET' && path === '/api/invitations') {
       return { invitations: listInvitations(user, Date.now()) }
     }
@@ -617,7 +638,7 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
     }
   }
   function handle(request) {
-    if (!/^\/api\/(trips|invitations)(?:\/|$)/.test(request.path)) return
+    if (!/^\/api\/(trips|invitations|backups)(?:\/|$)/.test(request.path)) return
     return request.method === 'GET' ? route(request) : atomic(() => route(request))
   }
   return { handle, registrationEmail, accept, sync, readCover }

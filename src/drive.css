@@ -1,0 +1,110 @@
+.drive-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.drive-head {
+  display: flex;
+  justify-content: start;
+  width: 100%;
+  padding: 13px 12px;
+  font-size: 14px;
+  gap: 8px;
+  color: var(--dark);
+  border-radius: 12px;
+}
+.drive-head[aria-expanded='true'],
+.drive-head:hover {
+  background: var(--paper);
+}
+.drive-head[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.drive-head svg:first-child,
+.drive-folder,
+.drive-redirect button {
+  color: var(--accent);
+}
+.drive-head small {
+  font-size: 12px;
+  color: #586972;
+  margin-left: auto;
+}
+.drive-body,
+.drive-setup,
+.drive-setup .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 13px;
+}
+.drive-body {
+  padding: 13px;
+}
+.drive-body p {
+  color: #59636f;
+  line-height: 1.65;
+  margin: 0;
+}
+.drive-body .btn,
+.drive-body .text-button {
+  font-size: 13px;
+}
+.drive-card .drive-refresh {
+  justify-self: start;
+  color: #586972;
+}
+.drive-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  justify-content: space-between;
+  background: #f7f5f1;
+  color: #4d5e59;
+  padding: 10px;
+  border-radius: 9px;
+}
+.drive-folder {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.drive-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.drive-setup .field {
+  gap: 5px;
+}
+.drive-setup .field input {
+  width: 100%;
+}
+.drive-redirect {
+  display: flex;
+  padding: 0 8px;
+  background: #f7f5f1;
+  border-radius: 9px;
+  gap: 8px;
+}
+.drive-redirect input {
+  flex: 1;
+  height: 40px;
+}
+.drive-redirect button {
+  gap: 4px;
+}
+@media (max-width: 390px) {
+  .drive-head {
+    padding-inline: 8px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .drive-head small {
+    font-size: 11px;
+  }
+  .drive-body {
+    padding: 11px;
+  }
+}

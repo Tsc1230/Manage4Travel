@@ -42,7 +42,7 @@ export function AIControl({
   userId: number
   busy?: boolean
   guide?: boolean
-  onChange?: (revision: number) => void
+  onChange?: (revision: number, profile: Profile) => void
 }) {
   const [data, setData] = useState<Settings>()
   const [open, setOpen] = useState(false)
@@ -55,7 +55,7 @@ export function AIControl({
       .then((next) => {
         if (active) {
           setData(next)
-          onChange?.(next.revision)
+          onChange?.(next.revision, next[next.mode])
         }
       })
       .catch(() => {
@@ -116,7 +116,7 @@ export function AIControl({
               done={(next) => {
                 setOpen(false)
                 setData(next)
-                onChange?.(next.revision)
+                onChange?.(next.revision, next[next.mode])
                 window.dispatchEvent(new Event('roam-quota'))
               }}
             />
@@ -331,9 +331,11 @@ function Options({
           ? '密钥将加密保存在本网站服务器。行程与对话会发送至所选服务商，费用由个人 API 承担，不扣站点点数。'
           : '对话和攻略共用此设置。对话每次 1 点，联网攻略每次 3 点，失败退回。'}
         {current.protocol === 'chat' ? (
-          <b>Chat Completions 仅支持对话。联网攻略需要切换至支持网页搜索的 Responses 接口。</b>
+          <b>
+            本应用的 Chat Completions 仅支持对话。读取链接、联网搜索和查攻略需要支持网页搜索的 Responses 接口。
+          </b>
         ) : (
-          own && <b>联网攻略需模型支持网页搜索和来源引用。</b>
+          <b>对话可按需联网、读取公开链接。模型和服务商需支持网页搜索、工具调用与来源引用。</b>
         )}
       </div>
       {error && (
