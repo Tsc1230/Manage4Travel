@@ -9,6 +9,7 @@ type Profile = { configured: boolean; protocol: string; model: string; effort: s
 type Settings = {
   revision: number
   mode: Mode
+  codex?: boolean
   site: Profile & { models: string[] }
   personal: Profile & { provider: string }
   providers: { name: string; url: string; protocol: string }[]
@@ -42,7 +43,7 @@ export function AIControl({
   userId: number
   busy?: boolean
   guide?: boolean
-  onChange?: (revision: number, profile: Profile) => void
+  onChange?: (revision: number, profile: Profile, codex: boolean) => void
 }) {
   const [data, setData] = useState<Settings>()
   const [open, setOpen] = useState(false)
@@ -55,7 +56,7 @@ export function AIControl({
       .then((next) => {
         if (active) {
           setData(next)
-          onChange?.(next.revision, next[next.mode])
+          onChange?.(next.revision, next[next.mode], next.codex === true)
         }
       })
       .catch(() => {
@@ -116,7 +117,7 @@ export function AIControl({
               done={(next) => {
                 setOpen(false)
                 setData(next)
-                onChange?.(next.revision, next[next.mode])
+                onChange?.(next.revision, next[next.mode], next.codex === true)
                 window.dispatchEvent(new Event('roam-quota'))
               }}
             />

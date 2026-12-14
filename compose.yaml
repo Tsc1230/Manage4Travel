@@ -3,6 +3,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      FLIGGY_READER_URL: "http://fliggy-reader:3300"
       INVITE_CODE: "${INVITE_CODE:?Set INVITE_CODE in a private .env file}"
       PUBLIC_URL: "${PUBLIC_URL:-http://127.0.0.1:3000}"
       TRUST_PROXY: "${TRUST_PROXY:-0}"
@@ -21,6 +22,9 @@ services:
       - "127.0.0.1:3000:3000"
     volumes:
       - trips:/data
+    init: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=96m,mode=1777
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -31,5 +35,23 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+  fliggy-reader:
+    build: ./fliggy-reader
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    pids_limit: 192
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
 volumes:
   trips:

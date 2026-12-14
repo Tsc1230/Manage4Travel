@@ -16,3 +16,5 @@
 ## 软件依赖
 
 依赖版本由 `package-lock.json` 锁定。构建时 `scripts/notices.mjs` 将生产依赖的许可证和本页来源汇总到 `dist/notices.txt`，可在网站的地图署名区打开。
+
+Docker 构建还会安装 [OpenAI Codex CLI](https://github.com/openai/codex) 和独立阅读服务用的 [Playwright Core](https://github.com/microsoft/playwright)，两者采用 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)。阅读服务使用 Debian 的 [Chromium](https://www.chromium.org/) 软件包，组件的版权和许可说明保留在镜像的 `/usr/share/doc/` 中。

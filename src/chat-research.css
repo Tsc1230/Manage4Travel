@@ -18,12 +18,112 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  flex: none;
+}
+.chat-engine {
+  color: #606b77;
+  font-weight: 500;
+  margin-inline-end: 5px;
+}
+.chat-engine.codex {
+  padding: 1px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+  background: var(--tint);
+  color: var(--accent);
 }
 .chat .working {
   overflow-wrap: anywhere;
 }
 .chat-activity {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-bottom: 6px;
+}
+.chat-activity .text-button {
+  gap: 3px;
+  font-size: 12px;
+}
+.chat-scroll {
+  container: thread / size;
+}
+.chat .chat-intro > div {
+  margin-bottom: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.chat .chat-intro > p {
+  margin: 8px auto 14px;
+}
+@container thread (max-height: 310px) {
+  .chat .chat-intro > div {
+    display: none;
+  }
+  .chat .chat-intro > button {
+    margin-block: 3px;
+    padding: 9px 11px;
+  }
+}
+.chat-error {
+  padding: 12px;
+  line-height: 1.6;
+  border-radius: 12px;
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  background: #fff6f2;
+}
+.chat-error svg {
+  margin-top: 2px;
+}
+.chat .proposal {
+  padding: 14px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 4px;
+}
+.proposal-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.proposal-head small {
+  margin-left: auto;
+  background: var(--tint);
+  border-radius: 6px;
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+.proposal-steps {
+  padding: 0;
+  margin: 9px 0 0;
+}
+.proposal-steps li {
+  border-top: 1px solid var(--line);
+  padding: 9px 0;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  list-style-position: inside;
+}
+.proposal-steps li::marker {
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chat .proposal .form-actions {
+  flex-wrap: wrap;
+}
+.chat .proposal-undo {
+  align-self: flex-end;
+  padding: 8px 12px;
+  border-radius: 10px;
+  margin-top: -6px;
+  background: var(--tint);
+  font-size: 13px;
 }
 .chat-notice {
   color: #854f1e;

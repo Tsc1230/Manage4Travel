@@ -1,4 +1,5 @@
 import { chatImages } from './images.mjs'
+import { planWithCodex } from './codex-planner.mjs'
 import { planWithTools } from './research.mjs'
 import { retainedUrl } from './web-evidence.mjs'
 
@@ -469,6 +470,10 @@ export function createAgent({
   model: siteModel = process.env.AI_MODEL,
   request = fetch,
   executeTool,
+  codexBin = process.env.MANTU_CODEX_BIN,
+  readPackage = process.env.FLIGGY_READER_URL
+    ? async (options) => (await import('./public-trip-page.mjs')).readPublicTripPage(options)
+    : undefined,
 } = {}) {
   const users = new Map()
   // Only trusted server selections can choose a model or credentials. The conversation
@@ -508,6 +513,29 @@ export function createAgent({
         const result = await requestAI(config, { model, store: false, stream: false, ...payload }, signal)
         if (result.status && result.status !== 'completed') badResult()
         return result
+      }
+      if (!guide && codexBin && config.protocol !== 'chat') {
+        return await planWithCodex({
+          bin: codexBin,
+          model,
+          context,
+          trip: body.trip,
+          pendingPreview: body.pendingPreview,
+          images,
+          userId,
+          signal,
+          progress,
+          call,
+          modelContent,
+          partsOf,
+          execute: executeTool,
+          reader: readPackage,
+          error: (status, message) => new AgentError(status, message),
+          validate: (changes) =>
+            chatResult([{ text: JSON.stringify({ reply: '预览', changes }) }], {
+              trip: structuredClone(context.trip),
+            }).changes,
+        })
       }
       if (!guide)
         return await planWithTools({

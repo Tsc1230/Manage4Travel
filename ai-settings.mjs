@@ -75,6 +75,11 @@ export function createAISettings(db, { dataDir, ApiError, env = process.env }) {
     const row = lookup.get(id)
     return {
       revision: row?.revision ?? 0,
+      codex:
+        !!env.MANTU_CODEX_BIN &&
+        (row?.mode === 'personal'
+          ? row.protocol !== 'chat' && !!row.secret
+          : protocol !== 'chat' && configured),
       mode: row?.mode ?? 'site',
       site: {
         configured,

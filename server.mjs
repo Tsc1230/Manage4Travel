@@ -440,6 +440,25 @@ export function createRoamServer({
       const turn =
         body.kind === 'chat' && body.conversationId !== undefined ? conversations.begin(user, body) : null
       if (turn) body.history = turn.history
+      if (body.kind === 'chat' && aiEnv.MANTU_CODEX_BIN && chosen.protocol !== 'chat') {
+        if (!turn) throw new ApiError(400, '请在当前旅行中创建对话')
+        try {
+          const { trip } = sharing.handle({ method: 'GET', path: '/api/trips/' + body.trip.id, user })
+          if (trip.version !== turn.tripVersion) throw new ApiError(409, '行程已更新，请同步后再试')
+          body.trip = trip
+        } catch (err) {
+          if (
+            !(err instanceof ApiError) ||
+            err.status !== 404 ||
+            turn.tripVersion ||
+            body.trip.id !== 'kyoto-sample'
+          )
+            throw err
+          body.trip = { ...body.trip, role: 'owner', checklist: [] }
+        }
+        delete body.pendingPreview
+        if (body.trip.role !== 'viewer' && turn.pendingPreview) body.pendingPreview = turn.pendingPreview
+      }
       const streaming = body.kind === 'chat' && req.headers.accept?.includes('application/x-ndjson')
       const event = (value) => {
         if (res.destroyed || res.writableEnded) return

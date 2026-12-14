@@ -2,11 +2,14 @@ import { AIControl, aiRevision } from './AIControl'
 import { prepareChatMessage } from '../web-evidence.mjs'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
+  AlertCircle,
+  ArrowDown,
   ArrowUpRight,
   Check,
   ExternalLink,
   Globe2,
   ImagePlus,
+  ListChecks,
   LoaderCircle,
   RefreshCw,
   Send,
@@ -25,6 +28,7 @@ import { ConversationBar, useConversations, type Conversation, type Threads } fr
 
 type Progress = (message: string) => void
 type Research = {
+  engine?: 'codex'
   sources?: { title: string; url: string }[]
   activity?: string[]
   notice?: string
@@ -94,7 +98,7 @@ async function assistant(body: Record<string, unknown>, uid: number, signal: Abo
   }
 }
 
-function ChatReply({ message }: { message: Message }) {
+function ChatReply({ message, jump }: { message: Message; jump?: () => void }) {
   // Preserve source numbering even if an invalid link has to be skipped.
   const sources = (message.sources || []).map(({ title, url }, i) => {
     const href = publicUrl(url)
@@ -104,7 +108,18 @@ function ChatReply({ message }: { message: Message }) {
   })
   return (
     <>
-      {!!message.activity?.length && <div className="chat-activity">{message.activity.join(' · ')}</div>}
+      {(message.engine === 'codex' || !!message.activity?.length || jump) && (
+        <div className="chat-activity">
+          <span>
+            {[...(message.engine === 'codex' ? ['Codex'] : []), ...(message.activity ?? [])].join(' · ')}
+          </span>
+          {jump && (
+            <button className="text-button" onClick={jump}>
+              查看改动 <ArrowDown size={13} />
+            </button>
+          )}
+        </div>
+      )}
       {message.notice && <div className="chat-notice">{message.notice}</div>}
       {message.content.split(/(\[\d+\])/g).map((text, i) => {
         const source = i % 2 ? sources[Number(text.slice(1, -1)) - 1] : undefined
@@ -174,13 +189,21 @@ type ChatProps = {
 }
 function suggestionFor(trip: Trip, day: number, message?: Message): Suggestion | undefined {
   if (!message?.changes?.length || message.status || message.tripVersion !== (trip.version ?? 0)) return
-  if (message.imageMode) {
+  // Per-stop selection is safe only for appends. Dropping or reordering an item
+  // in a replacement or an explicit insertion would change the rest of the plan.
+  if (
+    message.imageMode &&
+    message.changes.every((c) => c.op === 'extend' || (c.op === 'add' && c.position == null))
+  ) {
     const stops = message.changes.filter((c) => c.op === 'add')
-    if (!stops.length) return
-    return {
-      base: trip,
-      result: proposeImages(trip, stops, []),
-      selection: { mode: message.imageMode, stops, skipped: [] },
+    const lastDay = Math.max(trip.days.length, ...stops.map((stop) => stop.day ?? 0))
+    const extensions = message.changes.length - stops.length
+    if (stops.length && lastDay === trip.days.length + extensions) {
+      return {
+        base: trip,
+        result: proposeImages(trip, stops, []),
+        selection: { mode: message.imageMode, stops, skipped: [] },
+      }
     }
   }
   const result = propose(trip, message.changes)
@@ -225,6 +248,7 @@ function ChatSession({
   const [messages, setMessages] = useState(initial)
   const [revision, setRevision] = useState<number>()
   const [protocol, setProtocol] = useState<string>()
+  const [codex, setCodex] = useState(false)
   const [progress, setProgress] = useState('')
   const online = protocol === 'responses'
   const [value, setValue] = useState('')
@@ -242,6 +266,7 @@ function ChatSession({
   const withImages = images.length > 0
   const locked = busy || preparing || threads.loading || threads.open
   const scroll = useRef<HTMLDivElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
   const ctrl = useRef<AbortController>(null)
   useEffect(() => () => ctrl.current?.abort(), [])
   useEffect(() => {
@@ -250,6 +275,7 @@ function ChatSession({
     const reply =
       !busy &&
       !error &&
+      !messages.at(-1)?.status &&
       messages.at(-1)?.role === 'assistant' &&
       box.querySelectorAll('.bubble')[messages.length - 1]
     if (reply) box.scrollTop += reply.getBoundingClientRect().top - box.getBoundingClientRect().top - 8
@@ -331,6 +357,7 @@ function ChatSession({
       if (result.conversation) threads.accept(result.conversation)
       const response: Message = {
         role: 'assistant',
+        engine: result.engine,
         content: reply,
         activity,
         notice,
@@ -359,6 +386,7 @@ function ChatSession({
   }
   const last = messages.at(-1)
   const selection = idea?.selection
+  const removals = last?.changes?.filter((c) => c.op === 'remove').length ?? 0
   return (
     <div
       className={'chat' + (dragging ? ' dropping' : '')}
@@ -386,8 +414,9 @@ function ChatSession({
         {protocol && (
           <span
             className="web-capability"
-            title={online ? '支持时自动搜索网页和读取公开链接' : '联网需要支持网页搜索的 Responses 接口'}
+            title={online ? '可自动查询资料和读取公开链接' : '联网需要支持网页搜索的 Responses 接口'}
           >
+            <span className={codex ? 'chat-engine codex' : 'chat-engine'}>{codex ? 'Codex' : '兼容模式'}</span>
             {online && <Globe2 size={13} />}
             {online ? '可联网' : '仅对话'}
           </span>
@@ -396,22 +425,26 @@ function ChatSession({
       <AIControl
         userId={userId}
         busy={busy}
-        onChange={(next, profile) => {
+        onChange={(next, profile, enabled) => {
           setRevision(next)
           setProtocol(profile.configured ? profile.protocol : undefined)
+          setCodex(enabled && profile.configured)
         }}
       />
       <Quota userId={userId} busy={busy} />
       <div className="chat-scroll" ref={scroll}>
-        {!messages.length && !withImages && (
+        {!messages.length && !withImages && !error && (
           <div className="chat-intro">
             <div>
               <Sparkles size={25} />
             </div>
             <h3>想怎么调整这趟旅行？</h3>
             <p>
-              {online ? '粘贴公开链接、上传截图，或让我查攻略。' : '告诉我你的想法，或上传行程截图。'}
-              确认方案后，行程和地图会一起更新。
+              {codex
+                ? '发来链接或截图，说说想改哪一天。我会核对现有安排，等你确认后再更新行程。'
+                : online
+                  ? '粘贴公开链接、上传截图，或让我查攻略。确认方案后，行程和地图会一起更新。'
+                  : '告诉我你的想法，或上传行程截图。确认方案后，行程和地图会一起更新。'}
             </p>
             {[
               ...(online
@@ -426,22 +459,38 @@ function ChatSession({
             ))}
           </div>
         )}
-        {!messages.length && withImages && (
+        {!messages.length && withImages && !error && (
           <div className="chat-intro image-intro">
             <div>
               <ImagePlus size={25} />
             </div>
             <h3>{imageMode === 'memory' ? '把走过的路线记下来' : '从图片整理行程'}</h3>
             <p>
-              {imageMode === 'memory'
-                ? '可以补充实际去过的地点和时间，没去的地方也可以告诉我。'
-                : '多张截图请按行程顺序添加。图里有多个套餐时，可以告诉我选哪一个。'}
+              {codex
+                ? '告诉我目标日期、选中的套餐，以及想保留的安排。可以在应用前核对每一项改动。'
+                : imageMode === 'memory'
+                  ? '可以补充实际去过的地点和时间，没去的地方也可以告诉我。'
+                  : '多张截图请按行程顺序添加。图里有多个套餐时，可以告诉我选哪一个。'}
             </p>
           </div>
         )}
         {messages.map((m, i) => (
           <div className={'bubble ' + m.role} key={i}>
-            {m.role === 'assistant' ? <ChatReply message={m} /> : m.content}
+            {m.role === 'assistant' ? (
+              <ChatReply
+                message={m}
+                jump={
+                  idea && m === last && trip.role !== 'viewer' && (m.sources?.length || m.content.length > 100)
+                    ? () => {
+                        preview.current?.focus({ preventScroll: true })
+                        preview.current?.scrollIntoView({ block: 'start' })
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              m.content
+            )}
           </div>
         ))}
         {busy && (
@@ -451,7 +500,8 @@ function ChatSession({
           </div>
         )}
         {error && (
-          <div className="error-text" role="alert">
+          <div className="error-text chat-error" role="alert">
+            <AlertCircle size={17} />
             {error}
           </div>
         )}
@@ -459,8 +509,12 @@ function ChatSession({
           <small className="change-status">行程版本已更新，请重新生成建议。</small>
         )}
         {idea && trip.role !== 'viewer' && (
-          <div className="proposal">
-            <b>行程改动预览</b>
+          <div className="proposal" ref={preview} tabIndex={-1} aria-label="行程改动预览" role="region">
+            <div className="proposal-head">
+              <ListChecks size={18} />
+              <b>行程改动预览</b>
+              <small>待确认</small>
+            </div>
             {selection ? (
               <>
                 <p className="warn">
@@ -512,13 +566,21 @@ function ChatSession({
                 </div>
               </>
             ) : (
-              idea.result.summary.map((s, i) => <p key={i}>{s}</p>)
+              <>
+                {removals > 0 && <p className="warn">方案包含移除 {removals} 个地点，请先核对以下改动。</p>}
+                <ol className="proposal-steps">
+                  {idea.result.summary.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ol>
+              </>
             )}
             {idea.result.warnings.map((s, i) => (
               <p key={i} className="warn">
                 {s}
               </p>
             ))}
+            {idea.result.skippedCount > 0 && <p className="warn">部分修改无法执行。请先让助手重新调整方案。</p>}
             {idea.base !== trip ? (
               <p>行程有新修改，请重新生成建议。</p>
             ) : (
@@ -535,7 +597,7 @@ function ChatSession({
                 </button>
                 <button
                   className="btn primary"
-                  disabled={locked || !idea.result.summary.length}
+                  disabled={locked || !idea.result.summary.length || !!idea.result.skippedCount}
                   onClick={() => {
                     setUndo({ prev: trip, day, changed: idea.result.trip })
                     apply(idea.result.trip, idea.result.day)
@@ -552,7 +614,7 @@ function ChatSession({
         )}
         {undo && trip.role !== 'viewer' && undo.changed.days === trip.days && (
           <button
-            className="text-button"
+            className="text-button proposal-undo"
             disabled={locked}
             onClick={() => {
               apply({ ...undo.prev, version: trip.version }, undo.day)
@@ -601,11 +663,7 @@ function ChatSession({
         )}
         <textarea
           placeholder={
-            withImages
-              ? '直接发送，或补充说明…'
-              : online
-                ? '粘贴公开链接，或告诉我你的想法…'
-                : '告诉我你的旅行想法…'
+            withImages ? '直接发送，或补充说明…' : online ? '贴公开链接，或说说想法…' : '告诉我你的旅行想法…'
           }
           aria-label="给旅行助手发消息"
           autoFocus

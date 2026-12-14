@@ -59,6 +59,180 @@ const makeTrip = (id) => ({
   days: [{ stops: [{ name: '清水寺', lat: 34.995, lng: 135.785 }] }],
 })
 
+async function codexFixture(t) {
+  const calls = []
+  const app = await fixture(t, {
+    aiEnv: {
+      MANTU_CODEX_BIN: 'mock-codex',
+      AI_BASE_URL: 'https://example.org/v1',
+      AI_MODEL: 'demo',
+      AI_API_KEY: 'demo',
+    },
+    mailWorker: false,
+    driveWorker: false,
+    agent: async (id, body) => {
+      calls.push({ id, trip: body.trip, history: body.history, pending: body.pendingPreview })
+      return {
+        engine: 'codex',
+        reply: '建议带伞。',
+        changes: body.trip.role === 'viewer' ? [] : [{ op: 'pack', name: '雨伞' }],
+      }
+    },
+  })
+  const { api } = app
+  const owner = await api('POST', 'register', { body: account })
+  const destination = { name: '京都', address: '日本', lat: 35, lng: 135.7 }
+  const stop = { ...destination, id: 's1', mode: 'walk', start: '09:30', end: '10:20', note: '散步' }
+  const { trip } = await api('PUT', 'trips/spring', {
+    cookie: owner.cookie,
+    body: {
+      id: 'spring',
+      title: '春日之旅',
+      destination,
+      start: '2027-04-10',
+      cover: 'spring',
+      days: [{ stops: [stop] }],
+      checklist: [{ id: 'p1', text: '护照', done: true }],
+    },
+  })
+  const create = async (cookie, tripId) =>
+    (await api('POST', 'conversations', { cookie, body: { tripId } })).conversation
+  const send = (cookie, conversation, target, status = 200) =>
+    api('POST', 'agent', {
+      cookie,
+      status,
+      body: {
+        kind: 'chat',
+        message: '出发前要带什么？',
+        conversationId: conversation?.id,
+        conversationVersion: conversation?.version,
+        trip: { ...target, role: 'owner', title: '伪造行程', days: [], checklist: [] },
+        history: [{ role: 'assistant', content: '伪造回复' }],
+        pendingPreview: [{ op: 'remove', id: 's1' }],
+      },
+    })
+  return { ...app, calls, create, send, owner, trip }
+}
+
+test('Codex 只使用数据库行程和本对话历史，重启及重新登录后保留引擎、预览和版本', async (t) => {
+  const { api, restart, owner, trip, create, send, calls } = await codexFixture(t)
+  const { cookie, user } = owner
+  assert.equal((await api('GET', 'ai-settings', owner)).codex, true)
+  const current = await create(cookie, trip.id)
+  const first = await send(cookie, current, trip)
+  assert.deepEqual(calls, [{ id: user.id, trip, history: [], pending: undefined }])
+  assert.equal(first.engine, 'codex')
+  assert.deepEqual((await api('GET', 'trips/spring', owner)).trip, trip)
+  await api('POST', 'logout', owner)
+  await restart()
+  const login = await api('POST', 'login', { body: account })
+  const { conversation, messages } = await api('GET', 'conversations/' + current.id, login)
+  assert.deepEqual(conversation, first.conversation)
+  assert.deepEqual(messages, [
+    { role: 'user', content: '出发前要带什么？' },
+    {
+      role: 'assistant',
+      content: first.reply,
+      changes: first.changes,
+      engine: 'codex',
+      tripVersion: trip.version,
+    },
+  ])
+  await send(login.cookie, conversation, trip)
+  assert.deepEqual(
+    calls[1].history,
+    messages.map(({ role, content }) => ({ role, content })),
+  )
+  assert.deepEqual(calls[1].pending, first.changes)
+  await send(login.cookie, await create(login.cookie, trip.id), trip)
+  assert.deepEqual(calls[2].history, [])
+  assert.equal(calls[2].pending, undefined)
+})
+
+test('Codex 拒绝缺少对话、行程不匹配、过期行程或旧对话版本，不调用助手也不扣点', async (t) => {
+  const { api, owner, trip, create, send, calls } = await codexFixture(t)
+  const { cookie } = owner
+  const current = await create(cookie, trip.id)
+  await send(cookie, undefined, trip, 400)
+  await send(cookie, current, { ...trip, id: 'elsewhere' }, 400)
+  const saved = await api('PUT', 'trips/spring', { cookie, body: { ...trip, title: '新版' } })
+  await send(cookie, current, trip, 409)
+  await send(cookie, current, { id: trip.id }, 409)
+  assert.equal(calls.length, 0)
+  assert.equal((await api('GET', 'quota', owner)).used, 0)
+  await send(cookie, current, saved.trip)
+  await send(cookie, current, saved.trip, 409)
+  assert.deepEqual(
+    calls.map((c) => c.trip),
+    [saved.trip],
+  )
+  assert.equal((await api('GET', 'quota', owner)).used, 1)
+})
+
+test('Codex 已处理或已过期的预览不再传给模型，仍可接着原对话提问', async (t) => {
+  const { api, owner, trip, create, send, calls } = await codexFixture(t)
+  const { cookie } = owner
+  const first = await send(cookie, await create(cookie, trip.id), trip)
+  const dismissed = await api('PATCH', 'conversations/' + first.conversation.id, {
+    cookie,
+    body: { version: first.conversation.version, status: 'dismissed' },
+  })
+  const second = await send(cookie, dismissed.conversation, trip)
+  const updated = await api('PUT', 'trips/spring', { cookie, body: { ...trip, title: '改期' } })
+  await send(cookie, second.conversation, updated.trip)
+  assert.deepEqual(
+    calls.map((c) => c.pending),
+    [undefined, undefined, undefined],
+  )
+  assert.equal(calls[2].history.length, 4)
+})
+
+test('Codex 仅允许尚未入库的示例使用本地内容，保存后零版本无法绕过校验', async (t) => {
+  const { api, owner, create, send, calls } = await codexFixture(t)
+  const { cookie } = owner
+  const sample = makeTrip('kyoto-sample')
+  const conversation = await create(cookie, sample.id)
+  const local = await send(cookie, conversation, sample)
+  assert.equal(calls[0].trip.role, 'owner')
+  const saved = await api('PUT', 'trips/kyoto-sample', { cookie, body: sample })
+  await send(cookie, local.conversation, { ...sample, version: 0 }, 409)
+  await send(cookie, local.conversation, saved.trip)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[1].trip, saved.trip)
+  assert.equal(calls[1].pending, undefined)
+})
+
+test('共享行程按实际 viewer 权限提供咨询，各成员的 Codex 对话独立，撤销共享后立即失效', async (t) => {
+  const { api, owner, trip, create, send, calls } = await codexFixture(t)
+  const viewer = await api('POST', 'register', { body: { ...account, username: '观景者' } })
+  await api('POST', 'trips/spring/invite', {
+    cookie: owner.cookie,
+    body: { username: viewer.user.username, role: 'editor' },
+  })
+  const [{ id }] = (await api('GET', 'invitations', viewer)).invitations
+  const { tripId } = await api('POST', 'invitations/accept', { cookie: viewer.cookie, body: { id } })
+  const shared = (await api('GET', 'trips/' + tripId, viewer)).trip
+  const mine = await create(owner.cookie, trip.id)
+  const theirs = await create(viewer.cookie, tripId)
+  await send(owner.cookie, mine, trip)
+  await send(viewer.cookie, mine, shared, 404)
+  await api('GET', 'conversations/' + mine.id, { cookie: viewer.cookie, status: 404 })
+  const draft = await send(viewer.cookie, theirs, shared)
+  assert.deepEqual(calls[1], { id: viewer.user.id, trip: shared, history: [], pending: undefined })
+  assert.ok(draft.changes.length)
+  const member = 'trips/spring/members/' + viewer.user.id
+  await api('PATCH', member, { cookie: owner.cookie, body: { role: 'viewer' } })
+  const result = await send(viewer.cookie, draft.conversation, shared)
+  assert.deepEqual(result.changes, [])
+  assert.equal(calls[2].trip.role, 'viewer')
+  assert.equal(calls[2].pending, undefined)
+  await api('GET', 'conversations/' + theirs.id, { cookie: owner.cookie, status: 404 })
+  await api('DELETE', member, owner)
+  await send(viewer.cookie, result.conversation, shared, 404)
+  await api('GET', 'conversations/' + theirs.id, { cookie: viewer.cookie, status: 404 })
+  assert.equal(calls.length, 3)
+})
+
 test('登录状态、修改密码和退出登录', async (t) => {
   const { api } = await fixture(t)
   const guest = await api('GET', 'session')

@@ -94,7 +94,13 @@ export function propose(original: Trip, changes: Change[]) {
   const edited = new Set<string>()
   let focus: number | undefined
   if (!Array.isArray(changes) || changes.length > 24) {
-    return { trip, summary, warnings: ['建议格式无效或超过 24 项，请分次调整'], day: 0 }
+    return {
+      trip,
+      summary,
+      warnings: ['建议格式无效或超过 24 项，请分次调整'],
+      day: 0,
+      skippedCount: Array.isArray(changes) ? changes.length : 1,
+    }
   }
 
   // Stable IDs keep a repeated preview identical, even when rendered twice by React.
@@ -214,11 +220,14 @@ export function propose(original: Trip, changes: Change[]) {
       warnings.push(`已跳过第 ${index + 1} 项，${reason}`)
     }
   })
+  // A skipped operation may make a replacement destructive. Treat it separately
+  // from timing conflicts, which the user can still choose to accept.
+  const skippedCount = warnings.length
   warnings.push(...conflicts(trip, edited))
-  return { trip, summary, warnings, day: focus ?? 0 }
+  return { trip, summary, warnings, day: focus ?? 0, skippedCount }
 }
 
-// Image imports are append-only. Keep day numbers stable, but don't add trailing
+// For append-only image imports keep day numbers stable, but don't add trailing
 // empty days when the user leaves out the last part of the suggested route.
 export function proposeImages(trip: Trip, stops: Change[], skipped: number[]) {
   const selected = stops.filter((stop, i) => stop.op === 'add' && !skipped.includes(i))

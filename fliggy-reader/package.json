@@ -1,0 +1,9 @@
+{
+  "name": "mantu-fliggy-reader",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

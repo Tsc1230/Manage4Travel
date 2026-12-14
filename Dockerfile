@@ -1,3 +1,8 @@
+FROM node:24-alpine AS codex
+RUN npm install --prefix /opt/codex --ignore-scripts --no-fund --no-audit @openai/codex@0.177.4 \
+ && cp "$(find /opt/codex -type f -path '*/bin/codex' | head -1)" /usr/local/bin/codex \
+ && /usr/local/bin/codex --version
+
 FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -15,6 +20,9 @@ RUN mkdir -m 0700 /data && chown node:node /data
 COPY --from=build /app/node_modules/nodemailer/ ./node_modules/nodemailer/
 COPY --from=build /app/dist/ ./dist/
 COPY *.mjs package.json LICENSE ./
+COPY --from=codex /usr/local/bin/codex /usr/local/bin/codex
+COPY src/proposals.ts ./src/
+ENV MANTU_CODEX_BIN=/usr/local/bin/codex
 USER node
 EXPOSE 3000
 VOLUME ["/data"]

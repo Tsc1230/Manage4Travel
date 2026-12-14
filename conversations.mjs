@@ -17,6 +17,7 @@ function storedText(value) {
 // complete exchange, including the validated proposal for reopening the chat.
 function replyFor(turn, result) {
   const reply = { role: 'assistant', content: storedText(result.reply), tripVersion: turn.tripVersion }
+  if (result.engine === 'codex') reply.engine = 'codex'
   if (turn.imageMode) reply.imageMode = turn.imageMode
   if (result.notice) reply.notice = storedText(result.notice)
   if (result.activity?.length) reply.activity = result.activity.slice(0, 32).map(storedText)
@@ -135,17 +136,19 @@ export function createConversations(db, { ApiError, sharing }) {
       fail(400, '请检查消息内容')
     const prompt = (label + storedText(body.message)).trim()
     if (!prompt) fail(400, '请填写消息或添加图片')
-    const history = all(
-      `SELECT prompt,json_extract(answer,'$.content') AS reply FROM conversation_turns
+    const rows = all(
+      `SELECT prompt,answer FROM conversation_turns
       WHERE conversation=? ORDER BY id DESC LIMIT 5`,
       current.id,
     )
-      .reverse()
-      .flatMap((row) => [
-        { role: 'user', content: row.prompt },
-        { role: 'assistant', content: row.reply },
-      ])
-    return { id: current.id, version: current.version, tripVersion, imageMode, prompt, history }
+    const last = rows.length && JSON.parse(rows[0].answer)
+    const pendingPreview =
+      last?.tripVersion === tripVersion && !last.status && last.changes?.length ? last.changes : undefined
+    const history = rows.reverse().flatMap((row) => [
+      { role: 'user', content: row.prompt },
+      { role: 'assistant', content: JSON.parse(row.answer).content },
+    ])
+    return { id: current.id, version: current.version, tripVersion, imageMode, prompt, history, pendingPreview }
   }
   function finish(user, turn, result) {
     return write(() => {
