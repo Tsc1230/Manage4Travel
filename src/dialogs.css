@@ -1,0 +1,504 @@
+dialog {
+  border: 0;
+  padding: 0;
+  outline: 0;
+  width: min(480px, 100vw - 28px);
+  border-radius: 20px;
+  background: #fff;
+  color: inherit;
+  box-shadow: 0 24px 120px #1228223d;
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  animation: reveal 0.18s ease;
+}
+dialog::backdrop {
+  background: #12262655;
+  backdrop-filter: blur(3px);
+}
+.dialog-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+.dialog-header,
+.form-actions,
+.library-toolbar,
+.check-wrap,
+.append,
+.guide-head,
+.info-actions {
+  display: flex;
+  align-items: center;
+}
+.dialog-header {
+  gap: 12px;
+  justify-content: space-between;
+  padding: 21px 22px 16px;
+  flex-shrink: 0;
+}
+.dialog-header h2 {
+  font-size: 20px;
+  letter-spacing: 0.2px;
+}
+.dialog-body {
+  padding: 2px 24px 24px;
+  min-height: 0;
+  overflow: auto;
+}
+.form,
+.field {
+  display: grid;
+  gap: 16px;
+}
+.field {
+  gap: 7px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.field input,
+.field textarea,
+.field select,
+.append input {
+  border: 1px solid #dce3e2;
+  min-height: 43px;
+  border-radius: 10px;
+  background: #fff;
+  padding: 9px 12px;
+  color: #233435;
+  font-weight: 400;
+  line-height: 1.55;
+  outline: none;
+}
+.field textarea {
+  resize: vertical;
+}
+.field input:focus,
+.field textarea:focus,
+.field select:focus,
+.append input:focus,
+.composer:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px #009c8410;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.form-actions {
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.form p {
+  line-height: 1.65;
+}
+.form > .primary {
+  height: 42px;
+}
+.danger,
+.error-text {
+  color: #c5453a !important;
+}
+.error-text {
+  font-size: 13px;
+}
+.btn.danger {
+  background: #ce4942;
+  color: white !important;
+  border-color: #ce4942;
+}
+.switch {
+  display: flex;
+  border-radius: 11px;
+  background: #f0f4f3;
+  padding: 4px;
+  gap: 4px;
+}
+.switch button {
+  height: 36px;
+  flex: 1;
+  border-radius: 8px;
+}
+.switch .active {
+  background: white;
+  color: var(--teal);
+  box-shadow: 0 1px 6px #112a2412;
+  font-weight: 600;
+}
+.subtext,
+.guide small,
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.library {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.library-modal,
+.guide-modal,
+.export-modal {
+  width: min(560px, 100vw - 28px);
+}
+.library-toolbar,
+.guide-head {
+  justify-content: space-between;
+  gap: 8px;
+}
+.lib-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.lib-row:hover {
+  border-color: #9fc9c2;
+}
+.lib-row button:first-child {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.lib-row img {
+  width: 94px;
+  height: 66px;
+  border-radius: 8px;
+}
+.lib-row span {
+  flex: 1;
+}
+.lib-row .icon:hover {
+  color: #d65145;
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  cursor: pointer;
+  min-height: 38px;
+  word-break: break-all;
+}
+.check-row input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--teal);
+  margin: 0;
+  flex-shrink: 0;
+}
+.check-wrap {
+  gap: 10px;
+  padding-block: 3px;
+  border-bottom: 1px solid #edf1f0;
+}
+.check-row.done {
+  color: #8e9b99;
+  text-decoration: line-through;
+}
+.progress {
+  height: 6px;
+  background: #edf3f2;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.progress div {
+  height: 100%;
+  background: var(--brand);
+  transition: width 0.25s;
+}
+.append {
+  gap: 10px;
+}
+.append input {
+  flex: 1;
+}
+.append button {
+  height: 43px;
+}
+.export-preview {
+  max-height: 50vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.85;
+  font: inherit;
+  line-height: 1.9;
+  color: #435257;
+  background: #f6f8f7;
+  margin: 0;
+  border-radius: 13px;
+  padding: 16px;
+}
+.add-content {
+  height: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.add-content .results {
+  box-shadow: none;
+  border: 0;
+  top: 52px;
+  max-height: 250px;
+  padding: 0;
+}
+.add-content > .btn {
+  margin-top: auto;
+  width: 100%;
+}
+.chat-modal {
+  width: min(480px, 100vw - 24px);
+}
+.chat-modal h2 {
+  color: var(--teal);
+}
+.chat {
+  height: min(635px, 92dvh - 110px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chat-context {
+  color: #677674;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.chat-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 2px;
+  gap: 14px;
+}
+.chat-scroll > * {
+  flex-shrink: 0;
+}
+.chat-intro {
+  margin: auto;
+  text-align: center;
+  max-width: 336px;
+  padding: 16px 0;
+}
+.chat-intro div {
+  margin: 0 auto 18px;
+  display: grid;
+  place-items: center;
+  background: var(--mint);
+  width: 54px;
+  height: 54px;
+  color: var(--teal);
+  border-radius: 18px;
+}
+.chat-intro h3 {
+  font-size: 19px;
+}
+.chat-intro p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin: 12px auto 24px;
+  max-width: 280px;
+}
+.chat-intro button {
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  margin: 4px 0;
+  border-radius: 12px;
+  justify-content: space-between;
+  font-size: 13px;
+  gap: 4px;
+  white-space: normal;
+  text-align: left;
+}
+.chat-intro button svg,
+.source-link svg {
+  color: var(--teal);
+}
+.chat-intro button:hover,
+.source-link:hover {
+  background: var(--mint);
+}
+.bubble {
+  background: #f2f6f5;
+  border-radius: 4px 15px 15px 15px;
+  max-width: 96%;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  align-self: flex-start;
+}
+.bubble.user {
+  background: #dff6ed;
+  align-self: flex-end;
+  border-radius: 15px 4px 15px 15px;
+}
+.proposal {
+  border: 1px solid #c4e4d9;
+  border-radius: 13px;
+  padding: 16px;
+}
+.proposal p {
+  margin: 12px 0;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.proposal .warn {
+  font-size: 13px;
+  color: #935719;
+}
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  border: 1px solid #dbe2e0;
+  border-radius: 16px;
+  padding: 13px;
+  flex-shrink: 0;
+}
+.composer textarea {
+  resize: none;
+  flex: 1;
+  line-height: 1.55;
+}
+.composer button {
+  padding: 0;
+  width: 37px;
+  height: 37px;
+}
+.hint {
+  font-size: 11px;
+  text-align: center;
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--teal);
+  padding: 10px 0;
+  line-height: 1.65;
+}
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.guide-head strong {
+  font-size: 17px;
+}
+.guide-text {
+  line-height: 1.95;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.guide-text a {
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: super;
+  padding: 0 2px;
+}
+.guide h3 {
+  margin-top: 8px;
+}
+.source-link,
+.xhs-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 10px;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.source-link {
+  font-size: 13px;
+  color: #364445;
+}
+.source-link span {
+  color: var(--teal);
+  font-weight: 650;
+}
+.source-link svg,
+.xhs-link svg {
+  margin-left: auto;
+}
+.xhs-link {
+  margin-top: 8px;
+  background: #fff5f6;
+  border-color: #ffe2e5;
+  color: #d93951;
+  font-weight: 550;
+}
+@media (max-width: 760px) {
+  .dialog-header {
+    padding: 18px 16px 13px;
+  }
+  .dialog-body {
+    padding: 3px 17px 18px;
+  }
+  .form {
+    gap: 13px;
+  }
+  .lib-row {
+    gap: 5px;
+    padding: 7px;
+  }
+  .lib-row img {
+    width: 62px;
+    height: 58px;
+  }
+  .lib-row button:first-child {
+    gap: 7px;
+  }
+  .lib-row small {
+    font-size: 11px;
+  }
+  .library-toolbar .btn {
+    padding-inline: 10px;
+  }
+  .dialog-header h2 {
+    font-size: 18px;
+  }
+  .composer textarea,
+  .field input,
+  .field select,
+  .field textarea,
+  .append input,
+  .search-field input {
+    font-size: 16px;
+  }
+  .guide small {
+    font-size: 12px;
+  }
+}
+.form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-text p {
+  margin: 7px 0 13px;
+}
+.guide-text h4 {
+  font-size: 15px;
+  color: #1e3934;
+  margin-top: 17px;
+}
+.guide-text a {
+  margin-left: 2px;
+  background: var(--mint);
+  border-radius: 4px;
+}

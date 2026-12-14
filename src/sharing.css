@@ -1,0 +1,170 @@
+.sharing,
+.share-new,
+.share-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+  overflow-wrap: anywhere;
+}
+.share-heading,
+.share-row,
+.share-caption,
+.share-message,
+.share-footer,
+.share-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.share-heading {
+  border-radius: 14px;
+  background: #f4f8f7;
+  padding: 10px;
+  gap: 13px;
+}
+.share-heading img {
+  width: 72px;
+  height: 51px;
+  border-radius: 9px;
+}
+.share-heading h3,
+.share-invite h3 {
+  font-size: 16px;
+}
+.sharing small {
+  display: block;
+  font-size: 12px;
+  color: #647574;
+  line-height: 1.55;
+}
+.share-heading small,
+.share-person small {
+  margin-top: 3px;
+}
+.share-caption,
+.share-footer {
+  justify-content: space-between;
+}
+.share-new {
+  gap: 9px;
+}
+.share-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+}
+.share-fields .btn {
+  height: 100%;
+  padding-inline: 13px;
+}
+.share-role {
+  position: relative;
+  flex: none;
+}
+.share-role select {
+  appearance: none;
+  height: 100%;
+  min-height: 34px;
+  padding: 6px 27px 6px 10px;
+  cursor: pointer;
+  border: 1px solid #dce3e2;
+  border-radius: 9px;
+  color: #344949;
+  background: white;
+  font-size: 13px;
+}
+.share-role select:focus-visible {
+  outline: 2px solid var(--brand);
+}
+.share-role svg {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.share-list {
+  gap: 10px;
+}
+.share-row {
+  min-height: 42px;
+}
+.share-row + .share-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.share-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 33px;
+  width: 33px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--teal);
+  font-weight: 600;
+}
+.share-person {
+  flex: 1;
+  min-width: 0;
+}
+.share-tag {
+  font-size: 13px;
+  color: #58686a;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #f4f6f6;
+}
+.share-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.share-message {
+  color: var(--teal);
+  font-size: 13px;
+  line-height: 1.55;
+  gap: 6px;
+}
+.share-invite {
+  border: 1px solid var(--line);
+  padding: 15px;
+  border-radius: 14px;
+}
+.share-invite p {
+  margin: 7px 0 3px;
+  line-height: 1.65;
+}
+.share-invite .form-actions {
+  margin-top: 13px;
+}
+.share-empty {
+  flex-direction: column;
+  padding: 32px 8px 44px;
+  color: var(--muted);
+}
+.share-empty svg {
+  color: var(--teal);
+}
+.share-confirm {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .share-fields {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .share-fields .btn {
+    grid-column: 1 / -1;
+    height: 39px;
+  }
+  .share-heading img {
+    width: 54px;
+    height: 52px;
+  }
+  .share-caption .text-button,
+  .share-row .text-button {
+    font-size: 13px;
+  }
+  .share-fields .share-role select {
+    font-size: 16px;
+  }
+}

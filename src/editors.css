@@ -1,0 +1,117 @@
+:is(.trip-editor, .stop-editor) {
+  grid-template-columns: minmax(0, 1fr);
+}
+:is(.trip-editor, .stop-editor) .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:is(.trip-editor, .stop-editor) :is(.field, input, select, .search-box) {
+  min-width: 0;
+}
+:is(.trip-editor, .stop-editor) .field :is(input, select) {
+  width: 100%;
+}
+.editor-search {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+  font-weight: 500;
+}
+.editor-location,
+.editor-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.editor-address,
+.editor-location,
+.editor-end small {
+  font-size: 12px;
+  color: #717e82;
+  font-weight: 400;
+}
+.editor-address {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor-location svg,
+.editor-location button {
+  flex: none;
+}
+.editor-location .text-button,
+.editor-end small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.editor-notice {
+  padding: 9px 12px;
+  color: #865317;
+  background: #fff6e5;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.editor-covers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  padding: 3px;
+}
+.editor-covers button {
+  position: relative;
+  display: block;
+  aspect-ratio: 1.65;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #eef2f2;
+}
+.editor-covers button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 4px var(--teal, #07877f);
+}
+.editor-covers button:focus-visible {
+  outline: 2px solid #17515e;
+  outline-offset: 1px;
+}
+.editor-covers img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.editor-covers button:hover img {
+  filter: brightness(1.08);
+}
+.editor-covers svg {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  padding: 2px;
+  background: var(--teal, #07877f);
+  color: white;
+  border-radius: 50%;
+}
+.stop-editor .editor-delete {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 420px) {
+  :is(.trip-editor, .stop-editor) .pair {
+    gap: 9px;
+  }
+  :is(.trip-editor, .stop-editor) .pair :is(input, select) {
+    padding-inline: 6px;
+  }
+  .editor-end {
+    gap: 3px;
+  }
+  .stop-editor .form-actions .btn {
+    padding-inline: 12px;
+  }
+}

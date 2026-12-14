@@ -1,0 +1,8 @@
+# Run Caddy on the Docker host. Set PUBLIC_URL to the HTTPS origin in .env.
+# Set TRUST_PROXY=1 and SECURE_COOKIE=1, then recreate the application container.
+travel.example.org {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Real-IP {remote_host}
+	}
+}

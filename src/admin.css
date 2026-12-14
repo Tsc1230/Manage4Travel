@@ -1,0 +1,198 @@
+dialog.admin-modal {
+  width: min(590px, 100vw - 24px);
+}
+.admin-panel,
+.admin-tools {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-panel > .admin-row .switch {
+  flex: 1;
+}
+.admin-row,
+.admin-line,
+.admin-log-tabs,
+.quota-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.admin-row > span,
+.admin-row > small {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.admin-panel small {
+  color: #657571;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.admin-spend {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #eff9f6;
+  color: #125847;
+}
+.admin-spend strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-spend strong span {
+  color: #49756d;
+  font-weight: 500;
+  font-size: 16px;
+}
+.admin-spend .progress {
+  background: #d8ebe4;
+}
+.admin-spend .progress > div {
+  background: var(--brand);
+  height: 100%;
+  border-radius: 5px;
+}
+.admin-panel .admin-spend p,
+.admin-tools p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.admin-limit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.admin-limit .btn {
+  height: 43px;
+}
+.admin-limit .field {
+  min-width: 0;
+}
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--line);
+  gap: 14px;
+  padding: 16px 0;
+}
+.admin-stats strong {
+  font-size: 16px;
+  display: block;
+  margin-top: 6px;
+}
+.admin-ok {
+  color: #087763;
+  font-size: 13px;
+}
+.admin-member,
+.admin-line {
+  border-bottom: 1px solid var(--line);
+}
+.admin-member > button {
+  width: 100%;
+  min-height: 55px;
+  padding-block: 8px;
+  text-align: left;
+}
+.admin-member b,
+.admin-line div {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.7;
+}
+.admin-member > button > small {
+  flex-shrink: 0;
+}
+.admin-member > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.admin-panel em {
+  padding: 3px 5px;
+  color: #257665;
+  background: #e7f6f1;
+  border-radius: 5px;
+  font-size: 11px;
+  white-space: nowrap;
+  font-style: normal;
+}
+.admin-panel em.danger {
+  background: #fff1ed;
+}
+.admin-tools {
+  padding: 14px;
+  background: #f6f9f8;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.admin-tools .text-button {
+  font-size: 13px;
+}
+.admin-log-tabs {
+  justify-content: flex-start;
+  gap: 16px;
+  padding-block: 5px 10px;
+  flex-wrap: wrap;
+}
+.admin-log-tabs small {
+  margin-left: auto;
+}
+.admin-line {
+  padding-block: 13px;
+  font-size: 13px;
+}
+.admin-line em {
+  margin-left: 6px;
+}
+.admin-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 26px 0;
+}
+.quota-status {
+  justify-content: flex-start;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 26px;
+  padding: 3px 0;
+  font-size: 12px;
+  color: #087763;
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.quota-status span {
+  color: #657571;
+  margin-left: 5px;
+}
+@media (max-width: 510px) {
+  .admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-member > button {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .admin-member > button > small {
+    margin-left: auto;
+  }
+  .admin-tools {
+    padding: 12px;
+  }
+  .admin-row:not(button) {
+    flex-wrap: wrap;
+  }
+  .admin-spend {
+    padding: 12px;
+  }
+  .admin-member .admin-row > span {
+    flex-wrap: wrap;
+  }
+  .admin-line {
+    align-items: flex-start;
+  }
+}

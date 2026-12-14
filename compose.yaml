@@ -1,0 +1,33 @@
+services:
+  mantu:
+    build: .
+    restart: unless-stopped
+    environment:
+      INVITE_CODE: "${INVITE_CODE:?Set INVITE_CODE in a private .env file}"
+      PUBLIC_URL: "${PUBLIC_URL:-http://127.0.0.1:3000}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+      SECURE_COOKIE: "${SECURE_COOKIE:-0}"
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      AI_PROTOCOL: "${AI_PROTOCOL:-responses}"
+      AI_PROVIDER_URLS: "${AI_PROVIDER_URLS:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+      AI_MODELS: "${AI_MODELS:-}"
+      AI_REASONING_EFFORT: "${AI_REASONING_EFFORT:-}"
+      PHOTON_URL: "${PHOTON_URL:-}"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - trips:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  trips:

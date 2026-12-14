@@ -1,0 +1,124 @@
+button.ai-control {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex: none;
+  border: 1px solid #d7ebe5;
+  border-radius: 11px;
+  padding: 10px 11px;
+  background: #f5fbf9;
+  color: #21685b;
+  font-size: 13px;
+}
+button.ai-control strong {
+  font-weight: 500;
+  margin-left: auto;
+  color: #203f3a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ai-control .own-key {
+  color: #167866;
+  font-size: 11px;
+  background: #e0f3ec;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+.ai-control:hover {
+  background: #e8f7f2;
+}
+.guide .ai-control {
+  margin-bottom: 14px;
+}
+.ai-options .ai-fields,
+.ai-fields .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ai-fields .field > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-fields .field :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+.ai-fields .switch button:disabled {
+  color: #788481;
+  opacity: 0.7;
+}
+.ai-fields small,
+.ai-options small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #667873;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.ai-options .effort {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.ai-options .effort button {
+  border: 1px solid #dce3e2;
+  border-radius: 9px;
+  font-size: 13px;
+  padding: 10px 0;
+}
+.ai-options .effort button[aria-pressed='true'] {
+  background: #e8f7f2;
+  color: #007c68;
+  border-color: #4ab39d;
+  font-weight: 600;
+}
+.ai-options .ai-disclosure {
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #435d58;
+  line-height: 1.7;
+  border-radius: 12px;
+  background: #f2f7f5;
+}
+.ai-options .ai-disclosure b {
+  display: block;
+  margin-top: 5px;
+  color: #805519;
+  font-weight: 500;
+}
+.ai-options .form-actions {
+  flex-wrap: wrap;
+}
+.ai-options .form-actions .text-button {
+  margin-right: auto;
+  font-size: 13px;
+}
+@media (max-width: 390px) {
+  .ai-options .dialog-body {
+    padding-inline: 15px;
+  }
+  .ai-options .form-actions {
+    gap: 6px;
+  }
+  .ai-options .form-actions .btn {
+    padding-inline: 10px;
+  }
+  button.ai-control {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+}
+
+button.ai-control strong {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  min-width: 0;
+}
+.ai-control strong span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
