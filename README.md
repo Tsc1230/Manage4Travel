@@ -1,4 +1,4 @@
-# 漫途 Mantu
+# Manage4Travel · 漫途 Mantu
 
 一款可自行部署的中文旅行规划应用。把每天的地点、时间和交通方式排在地图旁边，与朋友一起编辑。把旅行社链接或截图发给 AI，核对来源和修改建议后再写入行程。旅行可以导出为 JSON，也可以自动备份到自己的 Google Drive。
 
@@ -20,8 +20,8 @@
 需要 Docker 和 Compose。下面的命令适合首次部署，会为新站点生成随机注册邀请码。
 
 ```sh
-git clone https://github.com/Tsc1230/mantu.git
-cd mantu
+git clone https://github.com/Tsc1230/Manage4Travel.git
+cd Manage4Travel
 umask 077
 test -e .env || sed "s/^INVITE_CODE=$/INVITE_CODE=$(openssl rand -hex 24)/" .env.example > .env
 docker compose up -d --build
