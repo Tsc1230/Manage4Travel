@@ -34,7 +34,14 @@ export type Trip = {
   checklist: { id: string; text: string; done: boolean }[]
 }
 export const uid = () => crypto.randomUUID()
-export const photo = (name: string) => '/photos/' + name + '.jpg'
+// Only a freshly prepared guest/draft cover may contain inline pixels. Saved
+// covers resolve through the same authenticated origin as their trip.
+export function photo(name: string) {
+  if (typeof name !== 'string') return '/photos/spring.jpg'
+  if (/^upload_[a-f0-9-]{36}$/.test(name)) return '/api/covers/' + name
+  if (/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(name)) return name
+  return '/photos/' + (/^[a-zA-Z0-9_-]{1,80}$/.test(name) ? name : 'spring') + '.jpg'
+}
 export const covers = ['spring', 'kyoto', 'pagoda', 'hangzhou', 'paris', 'tokyo', 'arashiyama', 'inari']
 export const pad = (n: number) => String(n).padStart(2, '0')
 export function isoDate(d = new Date()) {

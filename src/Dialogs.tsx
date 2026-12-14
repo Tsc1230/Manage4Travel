@@ -211,7 +211,7 @@ export function Library({
       {db.trips.map((t) => (
         <div key={t.id} className="lib-row">
           <button onClick={() => open(t)}>
-            <img src={photo(t.cover)} alt="" />
+            <img loading="lazy" src={photo(t.cover)} alt="" />
             <span>
               <b>
                 {t.title}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { propose } from '../src/proposals.ts'
+import { propose, proposeImages } from '../src/proposals.ts'
 
 const place = { name: '京都', address: '日本', lat: 35.01, lng: 135.76 }
 const stop = (id, name, start, end) => ({ ...place, id, name, start, end, note: '原备注', mode: 'walk' })
@@ -138,4 +138,22 @@ test('AI 清单建议去重并保留已勾选的物品', () => {
     ],
   )
   assert.equal(trip.checklist.length, 1)
+})
+
+test('图片导入可以逐站跳过，保留原有日期和景点，去掉未选的末尾天数', () => {
+  const stops = [
+    { ...add, position: 1 },
+    { ...add, name: '东寺', day: 3 },
+    { ...add, day: 4, name: '银阁寺' },
+  ]
+  const result = proposeImages(trip, stops, [2])
+  assert.equal(result.trip.days.length, 3)
+  assert.equal(result.day, 0)
+  assert.deepEqual(
+    result.trip.days[0].stops.map((s) => s.name),
+    ['清水寺', '八坂神社', '京都塔'],
+  )
+  assert.equal(result.trip.days[2].stops[0].name, '东寺')
+  assert.equal(proposeImages(trip, stops, [0, 1]).day, 3)
+  assert.deepEqual(proposeImages(trip, stops, [0, 1, 2]).trip, trip)
 })

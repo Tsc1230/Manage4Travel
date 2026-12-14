@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
@@ -290,4 +291,49 @@ test('同步校验覆盖邀请创建、过期、收件邮箱、共享权限、�
   db.exec('UPDATE users SET disabled=0 WHERE id=1')
   call(alice, 'DELETE', own + '/members/2')
   assert.deepEqual(changed(bob, viewer).data.trips, [])
+})
+
+test('自定义封面跟随协作权限和历史版本，不能借用其他行程的图片或覆盖新版本', (t) => {
+  const { app, db, call, invite, token, initial } = fixture(t)
+  const bytes = readFileSync(new URL('../public/photos/inari.jpg', import.meta.url))
+  const cover = 'data:image/jpeg;base64,' + bytes.toString('base64')
+  const uploaded = call(alice, 'PUT', own, { ...initial, cover }).trip
+  assert.match(uploaded.cover, /^upload_[a-f0-9-]{36}$/)
+  const show = (user) => app.readCover(user, uploaded.cover)
+  assert.ok(bytes.equals(show(alice)))
+  assert.throws(() => show(bob), { status: 404 })
+  assert.throws(() => call(alice, 'PUT', '/api/trips/other', { ...trip, id: 'other', cover: uploaded.cover }), {
+    status: 400,
+  })
+  assert.throws(() => call(alice, 'PUT', own, { ...initial, cover }), { status: 409 })
+  assert.equal(db.prepare('SELECT count(*) n FROM trip_covers').get().n, 1)
+  invite({ email: 'bob@example.com', role: 'viewer' })
+  assert.throws(() => show(bob), { status: 404 })
+  app.accept(bob, token())
+  const memberTrip = call(bob, 'GET', shared).trip
+  assert.equal(memberTrip.cover, uploaded.cover)
+  assert.ok(bytes.equals(show(bob)))
+  assert.throws(() => call(bob, 'PUT', shared, { ...memberTrip, cover }), { status: 403 })
+  call(alice, 'PATCH', own + '/members/2', { role: 'editor' })
+  const changed = call(bob, 'PUT', shared, { ...memberTrip, cover }).trip
+  assert.notEqual(changed.cover, uploaded.cover)
+  assert.throws(() => show(bob), { status: 404 })
+  assert.throws(() => call(bob, 'PUT', shared, { ...changed, cover: uploaded.cover }), { status: 400 })
+  assert.ok(bytes.equals(app.readCover(bob, changed.cover)))
+  let current = call(alice, 'POST', own + '/restore', {
+    version: changed.version,
+    restoreVersion: uploaded.version,
+  }).trip
+  assert.equal(current.cover, uploaded.cover)
+  assert.ok(bytes.equals(show(bob)))
+  call(alice, 'DELETE', own + '/members/2')
+  assert.throws(() => show(bob), { status: 404 })
+  for (let i = 0; i < 10; i++) current = call(alice, 'PUT', own, { ...current, title: '行程 ' + i }).trip
+  assert.equal(db.prepare('SELECT count(*) n FROM trip_covers').get().n, 1)
+  assert.ok(bytes.equals(show(alice)))
+  assert.ok(!JSON.stringify(app.sync(alice)).includes('base64'))
+  assert.equal(db.prepare("SELECT count(*) n FROM trip_history WHERE instr(json,'base64')>0").get().n, 0)
+  call(alice, 'DELETE', own)
+  assert.throws(() => show(alice), { status: 404 })
+  assert.equal(db.prepare('SELECT count(*) n FROM trip_covers').get().n, 0)
 })

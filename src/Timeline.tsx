@@ -270,7 +270,7 @@ export function Timeline(props: Props) {
           </span>
         )}
         {trip.role !== 'viewer' && (
-          <button className="cover-edit" onClick={editTrip} aria-label="编辑旅行" title="编辑旅行">
+          <button className="cover-edit" onClick={editTrip} aria-label="编辑旅行" title="编辑旅行和封面">
             <Pencil size={15} />
           </button>
         )}

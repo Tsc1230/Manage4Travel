@@ -159,7 +159,10 @@ function backup(user: User) {
 
 function privateCopy(trip: Trip, id: string, title = trip.title): Trip {
   const { role, ownerName, editedBy, shared, version, ...content } = trip
-  return { ...content, id, title, version: 0, updatedAt: Date.now() }
+  // A conflict copy is a different trip and can outlive the original share.
+  // Never re-use a private image URL after losing access. Fresh uploads stay intact.
+  const cover = content.cover?.startsWith('upload_') ? 'spring' : content.cover
+  return { ...content, cover, id, title, version: 0, updatedAt: Date.now() }
 }
 
 const fetchTrips = (owner: User) => tripRequest<{ trips: Trip[] }>('trips', 'GET', undefined, owner)
@@ -228,6 +231,9 @@ async function transmit(owner: User) {
         const { version, updatedAt, role, ownerName, shared, editedBy } = ack.trip
         const next = {
           ...latest,
+          // The server replaces an inline cover with a short, private reference.
+          // A newer edit may already have picked a different image.
+          cover: latest.cover === draft?.cover ? ack.trip.cover : latest.cover,
           version,
           role,
           ownerName,

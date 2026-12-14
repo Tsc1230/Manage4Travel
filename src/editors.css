@@ -51,6 +51,62 @@
   border-radius: 8px;
   font-size: 13px;
 }
+.cover-picker {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.cover-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cover-heading span {
+  margin-right: auto;
+}
+.cover-heading button {
+  font-size: 13px;
+  min-height: 34px;
+}
+.cover-upload {
+  color: var(--accent);
+  font-weight: 600;
+  padding: 0 10px;
+  gap: 5px;
+  background: var(--tint);
+  border-radius: 9px;
+}
+.cover-upload:hover {
+  background: #ffe4d6;
+}
+.cover-reset {
+  color: #626c77;
+}
+.cover-reset:hover {
+  color: var(--accent);
+}
+.cover-sample {
+  position: relative;
+  border-radius: 12px;
+  background: var(--dark);
+  overflow: hidden;
+}
+.cover-preview {
+  width: 100%;
+  aspect-ratio: 2.75;
+  object-position: 50% 46%;
+}
+.cover-sample span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 16px 14px;
+  color: white;
+  background: linear-gradient(0deg, #12151dc7, transparent);
+  font: 700 22px/1.3 var(--serif);
+  letter-spacing: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .editor-covers {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

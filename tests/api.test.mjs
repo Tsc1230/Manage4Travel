@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -201,4 +202,30 @@ test('条件同步返回空的 304，空列表、内容变化、账号切换和�
   await api('POST', 'logout', first)
   await poll(first, empty.etag, 409)
   await api('GET', 'sync', { cookie: first.cookie, headers: { 'If-None-Match': empty.etag }, status: 401 })
+})
+
+test('新建旅行带封面，登录鉴权读取，重启可见，撤换后原地址失效', async (t) => {
+  const { api, request, restart } = await fixture(t)
+  const { cookie } = await api('POST', 'register', { body: account })
+  const other = await api('POST', 'register', { body: { ...account, username: '示例成员' } })
+  const image = readFileSync(new URL('../public/photos/inari.jpg', import.meta.url))
+  const path = 'trips/custom'
+  const draft = makeTrip('custom')
+  await api('PUT', path, { cookie, body: { ...draft, cover: 'data:image/jpeg;base64,AA==' }, status: 400 })
+  const { trip } = await api('PUT', path, {
+    cookie,
+    body: { ...draft, cover: 'data:image/jpeg;base64,' + image.toString('base64') },
+  })
+  await restart()
+  const src = 'covers/' + trip.cover
+  await api('GET', src, { status: 401 })
+  await api('GET', src, { cookie: other.cookie, status: 404 })
+  const file = await request('/api/' + src, { headers: { cookie } })
+  assert.equal(file.status, 200)
+  assert.equal(file.headers.get('content-type'), 'image/jpeg')
+  assert.equal(file.headers.get('cache-control'), 'no-store')
+  assert.equal(file.headers.get('cross-origin-resource-policy'), 'same-origin')
+  assert.ok(Buffer.from(await file.arrayBuffer()).equals(image))
+  await api('PUT', path, { cookie, body: { ...trip, cover: 'kyoto' } })
+  await api('GET', src, { cookie, status: 404 })
 })

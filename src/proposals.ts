@@ -217,3 +217,17 @@ export function propose(original: Trip, changes: Change[]) {
   warnings.push(...conflicts(trip, edited))
   return { trip, summary, warnings, day: focus ?? 0 }
 }
+
+// Image imports are append-only. Keep day numbers stable, but don't add trailing
+// empty days when the user leaves out the last part of the suggested route.
+export function proposeImages(trip: Trip, stops: Change[], skipped: number[]) {
+  const selected = stops.filter((stop, i) => stop.op === 'add' && !skipped.includes(i))
+  const last = selected.reduce((max, stop) => Math.max(max, stop.day ?? 0), 0)
+  const extra = Math.max(0, Math.min(60, last) - trip.days.length)
+  const result = propose(trip, [
+    ...Array.from({ length: extra }, (): Change => ({ op: 'extend' })),
+    ...selected.map((s) => ({ ...s, position: undefined })),
+  ])
+  if (selected[0]?.day && selected[0].day <= result.trip.days.length) result.day = selected[0].day - 1
+  return result
+}

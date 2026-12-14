@@ -13,6 +13,7 @@ import { createSharing } from './sharing.mjs'
 import { createMail } from './mail.mjs'
 import { handleSearch } from './search.mjs'
 import { AgentError, createAgent } from './agent.mjs'
+import { ImageError } from './images.mjs'
 
 const scryptAsync = promisify(scrypt)
 const sessionSeconds = 30 * 86400
@@ -376,6 +377,16 @@ export function createRoamServer({
     }
 
     if (!user) throw new ApiError(401, '请先登录')
+    const cover = req.method === 'GET' && path.match(/^\/api\/covers\/(upload_[a-f0-9-]{36})$/)
+    if (cover) {
+      const bytes = sharing.readCover(user, cover[1])
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Content-Length': bytes.byteLength,
+        'Cross-Origin-Resource-Policy': 'same-origin',
+      })
+      return res.end(bytes)
+    }
     if (route === 'GET /api/sync') {
       const { etag, data } = sharing.sync(user, req.headers['if-none-match'])
       res.setHeader('ETag', etag)
@@ -399,7 +410,11 @@ export function createRoamServer({
       })
     }
     if (route === 'POST /api/agent') {
-      const body = await readJson(req, 256 * 1024)
+      // Space for four 1 MiB JPEGs in base64. Keep the existing text limit.
+      const body = await readJson(req, 6 * 1024 * 1024)
+      const { images, ...text } = body
+      if (Buffer.byteLength(JSON.stringify(text)) > 256 * 1024)
+        throw new ApiError(413, '行程和对话内容过长，请精简后重试')
       const cancel = new AbortController()
       res.once('close', () => cancel.abort())
       const chosen = aiSettings.select(user.id, body.revision)
@@ -433,7 +448,7 @@ export function createRoamServer({
     }
     const method = req.method
     const body = ['POST', 'PUT', 'PATCH'].includes(method)
-      ? await readJson(req, method === 'PUT' ? 1024 * 1024 : 8192)
+      ? await readJson(req, method === 'PUT' ? 1536 * 1024 : 8192)
       : {}
     const context = { method, path, user, body }
     if (/^\/api\/(admin\/mail|reminders|email)(?:\/|$)/.test(path)) {
@@ -449,7 +464,7 @@ export function createRoamServer({
     handle(req, res).catch((error) => {
       if (res.headersSent || res.destroyed) return res.destroy()
       req.resume()
-      if (error instanceof ApiError || error instanceof AgentError)
+      if (error instanceof ApiError || error instanceof AgentError || error instanceof ImageError)
         return json(res, { error: error.message }, error.status)
       console.error('Request failed', error)
       json(res, { error: '服务器暂时无法处理请求' }, 500)

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import { Check, MapPin, Trash2 } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import { Check, ImagePlus, LoaderCircle, MapPin, Trash2 } from 'lucide-react'
+import { acceptImages, prepareImage } from './images'
 import {
   asPlace,
   checklist,
@@ -45,10 +46,14 @@ export function TripEditor({ initial, onSave, close }: TripEditorProps) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [destination, setDestination] = useState(initial?.destination)
   const [cover, setCover] = useState(initial?.cover)
+  const coverInput = useRef<HTMLInputElement>(null)
+  const [preparingCover, setPreparingCover] = useState(false)
+  const [coverError, setCoverError] = useState('')
   const [start, setStart] = useState(() => initial?.start ?? isoDate())
   const [end, setEnd] = useState(() => isoDate(dateAt(start, (initial?.days.length ?? 3) - 1)))
   const [submitted, setSubmitted] = useState(false)
   const selected = cover ?? (destination ? suggestedCover(destination) : covers[0])
+  const customCover = selected.startsWith('data:image/jpeg;base64,') || selected.startsWith('upload_')
   // ISO date-only strings are parsed as UTC, so crossing a DST change keeps the same day count.
   const duration = 1 + (Date.parse(end) - Date.parse(start)) / 86_400_000
   const dateError =
@@ -70,8 +75,29 @@ export function TripEditor({ initial, onSave, close }: TripEditorProps) {
     if (!dateError && value && value.length === 10) setEnd(isoDate(dateAt(value, duration - 1)))
   }
 
+  function chooseCover(value?: string) {
+    setCover(value)
+    setCoverError('')
+  }
+
+  async function uploadCover(input: HTMLInputElement) {
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file || preparingCover) return
+    setCoverError('')
+    setPreparingCover(true)
+    try {
+      chooseCover(await prepareImage(file, 'cover'))
+    } catch (error) {
+      setCoverError(error instanceof Error ? error.message : '图片处理失败，请重新选择')
+    } finally {
+      setPreparingCover(false)
+    }
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
+    if (preparingCover) return
     setSubmitted(true)
     if (!destination || !title.trim() || dateError) return
     const days = Array.from({ length: duration }, (_, i) => initial?.days[i] ?? { stops: [] })
@@ -161,29 +187,73 @@ export function TripEditor({ initial, onSave, close }: TripEditorProps) {
           缩短行程后，超出的 {overflow.length} 个地点将按顺序移到第 {duration} 天末尾。
         </div>
       )}
-      <div className="field" role="group" aria-label="旅行封面">
-        旅行封面
-        <div className="editor-covers">
-          {covers.map((key) => (
+      <div className="field cover-picker" role="group" aria-label="旅行封面" aria-busy={preparingCover}>
+        <div className="cover-heading">
+          <span>旅行封面</span>
+          <input
+            ref={coverInput}
+            type="file"
+            accept={acceptImages}
+            hidden
+            aria-label="选择封面图片"
+            disabled={preparingCover}
+            onChange={(event) => void uploadCover(event.currentTarget)}
+          />
+          {customCover && (
             <button
-              key={key}
               type="button"
-              aria-label={coverNames[key]}
-              title={coverNames[key]}
-              aria-pressed={key === selected}
-              onClick={() => setCover(key)}
+              className="cover-reset"
+              disabled={preparingCover}
+              onClick={() => chooseCover()}
             >
-              <img src={photo(key)} alt="" />
-              {key === selected && <Check size={17} strokeWidth={3} />}
+              恢复默认
             </button>
-          ))}
+          )}
+          <button
+            type="button"
+            className="cover-upload"
+            disabled={preparingCover}
+            onClick={() => coverInput.current?.click()}
+          >
+            {preparingCover ? <LoaderCircle size={16} className="spin" /> : <ImagePlus size={16} />}
+            {preparingCover ? '处理中…' : customCover ? '更换封面' : '上传封面'}
+          </button>
         </div>
+        {customCover ? (
+          <div className="cover-sample">
+            <img src={photo(selected)} alt="自定义封面预览" className="cover-preview" />
+            <span>{title.trim() || destination?.name || '我的旅行'}</span>
+          </div>
+        ) : (
+          <div className="editor-covers">
+            {covers.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={coverNames[key]}
+                title={coverNames[key]}
+                aria-pressed={key === selected}
+                disabled={preparingCover}
+                onClick={() => chooseCover(key)}
+              >
+                <img src={photo(key)} alt="" />
+                {key === selected && <Check size={17} strokeWidth={3} />}
+              </button>
+            ))}
+          </div>
+        )}
+        {customCover && initial?.shared && <small className="editor-address">共享成员也能看到这张封面</small>}
+        {coverError && (
+          <span className="error-text" role="alert">
+            {coverError}
+          </span>
+        )}
       </div>
       <div className="form-actions">
         <button type="button" className="btn" onClick={close}>
           取消
         </button>
-        <button type="submit" className="btn primary">
+        <button type="submit" className="btn primary" disabled={preparingCover}>
           {initial ? '保存修改' : '创建旅行'}
         </button>
       </div>

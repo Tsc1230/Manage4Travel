@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { coverImage } from './images.mjs'
 
 const dayMs = 86400000
 const hash = (value) => createHash('sha256').update(value).digest('hex')
@@ -142,6 +143,14 @@ function setup(db) {
       PRIMARY KEY(owner,trip_id,version),
       FOREIGN KEY(owner,trip_id) REFERENCES trips(owner,id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS trip_covers(
+      token TEXT PRIMARY KEY, owner INTEGER NOT NULL, trip_id TEXT NOT NULL,
+      jpeg BLOB NOT NULL, last_version INTEGER,
+      FOREIGN KEY(owner,trip_id) REFERENCES trips(owner,id) ON DELETE CASCADE,
+      FOREIGN KEY(owner,trip_id,last_version) REFERENCES trip_history(owner,trip_id,version) ON DELETE CASCADE
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS current_cover ON trip_covers(owner,trip_id) WHERE last_version IS NULL;
+    CREATE INDEX IF NOT EXISTS cover_history ON trip_covers(owner,trip_id,last_version);
   `)
 }
 
@@ -219,7 +228,46 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
     if (!row && (!create || shared)) notFound()
     return row ?? { owner, id, role: 'owner', version: 0 }
   }
-  function save(user, ref, row, body) {
+  // A null last_version denotes the live cover. A replaced image is retained
+  // only for its last historical revision, then removed by the foreign key.
+  function readCover(user, token) {
+    const row = get(
+      `SELECT c.jpeg FROM trip_covers c JOIN users u ON u.id=c.owner
+       WHERE c.token=? AND c.last_version IS NULL AND u.disabled=0 AND
+         (c.owner=? OR EXISTS(SELECT 1 FROM trip_members m
+          WHERE m.owner=c.owner AND m.trip_id=c.trip_id AND m.member=?))`,
+      token,
+      user.id,
+      user.id,
+    )
+    return row?.jpeg ?? notFound()
+  }
+  function changeCover({ owner, id, version }, token, jpeg, restoring) {
+    const current = get(
+      'SELECT token FROM trip_covers WHERE owner=? AND trip_id=? AND last_version IS NULL',
+      owner,
+      id,
+    )
+    if (current?.token === token) return
+    if (current) run('UPDATE trip_covers SET last_version=? WHERE token=?', version, current.token)
+    if (jpeg) {
+      const { used } = get('SELECT coalesce(sum(length(jpeg)),0) AS used FROM trip_covers WHERE owner=?', owner)
+      if (used + jpeg.length > 32 * 1024 * 1024) fail(413, '封面存储空间已满，请先使用内置封面')
+      run('INSERT INTO trip_covers(token,owner,trip_id,jpeg) VALUES(?,?,?,?)', token, owner, id, jpeg)
+    } else if (token?.startsWith('upload_')) {
+      if (
+        !restoring ||
+        !run(
+          'UPDATE trip_covers SET last_version=NULL WHERE owner=? AND trip_id=? AND token=?',
+          owner,
+          id,
+          token,
+        ).changes
+      )
+        fail(400, '自定义封面不可用，请重新上传')
+    }
+  }
+  function save(user, ref, row, body, restoring = false) {
     if (row.role === 'viewer') fail(403, '你只有查看权限')
     if ((row.shared || body.version !== undefined) && body.version !== row.version) conflict()
     if (
@@ -229,6 +277,12 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
       body.days.some((d) => !Array.isArray(d?.stops))
     )
       fail(400, '请检查行程名称、日期和地点')
+    let jpeg
+    if (typeof body.cover === 'string' && body.cover.startsWith('data:')) {
+      jpeg = coverImage(body.cover)
+      body = { ...body, cover: 'upload_' + randomUUID() }
+    }
+    if (body.cover !== undefined && !fileOk(body.cover)) fail(400, '旅行封面无效，请重新选择')
     if (row.shared && !shareable(body)) fail(400, '请检查共享行程的日期、地点和清单')
     const { owner, id, version } = row
     const { used, last } = get(
@@ -259,6 +313,7 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
         row.updated,
         row.json,
       )
+      changeCover(row, data.cover, jpeg, restoring)
       run('DELETE FROM trip_history WHERE owner=? AND trip_id=? AND version<=?', owner, id, version - 8)
       // The live quota alone cannot bound old copies of plans that have since been shortened.
       run(
@@ -289,6 +344,7 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
         updatedAt,
         user.id,
       )
+      changeCover(row, data.cover, jpeg, restoring)
     }
     return { trip: decorate(lookup(user, ref)) }
   }
@@ -542,7 +598,7 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
         body.restoreVersion,
       )
       if (!past) fail(404, '找不到此历史版本')
-      return save(user, ref, row, { ...JSON.parse(past.json), version: row.version })
+      return save(user, ref, row, { ...JSON.parse(past.json), version: row.version }, true)
     }
     if (action === 'invitations' && method === 'DELETE') {
       run('DELETE FROM trip_invites WHERE owner=? AND trip_id=? AND id=?', owner, id, Number(target))
@@ -564,5 +620,5 @@ export function createSharing(db, { ApiError, enqueue, publicUrl, mailReady = ()
     if (!/^\/api\/(trips|invitations)(?:\/|$)/.test(request.path)) return
     return request.method === 'GET' ? route(request) : atomic(() => route(request))
   }
-  return { handle, registrationEmail, accept, sync }
+  return { handle, registrationEmail, accept, sync, readCover }
 }
