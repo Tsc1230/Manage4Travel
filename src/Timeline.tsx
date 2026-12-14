@@ -153,6 +153,7 @@ function StopCard({
             >
               <BookOpenText size={14} />
               {props.guideBusy(s, day) ? '正在搜索…' : s.guide ? '查看攻略' : '搜索攻略'}
+              <ChevronRight size={12} />
             </button>
           )}
         </div>
@@ -257,7 +258,9 @@ export function Timeline(props: Props) {
         className="cover"
         style={{
           backgroundImage:
-            'linear-gradient(0deg,rgba(17,25,36,.70),rgba(17,25,36,0) 89%),url(' + photo(trip.cover) + ')',
+            'linear-gradient(0deg,rgba(18,21,29,.78),rgba(18,21,29,0) 80%),linear-gradient(90deg,rgba(22,22,27,.18),transparent 75%),url(' +
+            photo(trip.cover) +
+            ')',
         }}
       >
         {trip.shared && (

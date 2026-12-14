@@ -66,15 +66,15 @@
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  background: #eef2f2;
+  background: #f2f0eb;
 }
 .editor-covers button[aria-pressed='true'] {
   box-shadow:
     0 0 0 2px white,
-    0 0 0 4px var(--teal, #07877f);
+    0 0 0 4px var(--accent, #b54229);
 }
 .editor-covers button:focus-visible {
-  outline: 2px solid #17515e;
+  outline: 2px solid #a6381d;
   outline-offset: 1px;
 }
 .editor-covers img {
@@ -91,7 +91,7 @@
   bottom: 4px;
   right: 4px;
   padding: 2px;
-  background: var(--teal, #07877f);
+  background: var(--accent, #b54229);
   color: white;
   border-radius: 50%;
 }

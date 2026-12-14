@@ -6,13 +6,13 @@ dialog {
   border-radius: 20px;
   background: #fff;
   color: inherit;
-  box-shadow: 0 24px 120px #1228223d;
+  box-shadow: 0 24px 120px #151c2a3d;
   max-height: 92dvh;
   overscroll-behavior: contain;
   animation: reveal 0.18s ease;
 }
 dialog::backdrop {
-  background: #12262655;
+  background: #17202f55;
   backdrop-filter: blur(3px);
 }
 .dialog-content {
@@ -59,12 +59,12 @@ dialog::backdrop {
 .field textarea,
 .field select,
 .append input {
-  border: 1px solid #dce3e2;
+  border: 1px solid #dededb;
   min-height: 43px;
   border-radius: 10px;
   background: #fff;
   padding: 9px 12px;
-  color: #233435;
+  color: #27303b;
   font-weight: 400;
   line-height: 1.55;
   outline: none;
@@ -77,8 +77,8 @@ dialog::backdrop {
 .field select:focus,
 .append input:focus,
 .composer:focus-within {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px #009c8410;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #d94b3010;
 }
 .pair {
   display: grid;
@@ -111,7 +111,7 @@ dialog::backdrop {
 .switch {
   display: flex;
   border-radius: 11px;
-  background: #f0f4f3;
+  background: #f3f2ef;
   padding: 4px;
   gap: 4px;
 }
@@ -122,7 +122,7 @@ dialog::backdrop {
 }
 .switch .active {
   background: white;
-  color: var(--teal);
+  color: var(--accent);
   box-shadow: 0 1px 6px #112a2412;
   font-weight: 600;
 }
@@ -157,7 +157,7 @@ dialog::backdrop {
   border: 1px solid var(--line);
 }
 .lib-row:hover {
-  border-color: #9fc9c2;
+  border-color: #dcaf9f;
 }
 .lib-row button:first-child {
   display: flex;
@@ -189,14 +189,14 @@ dialog::backdrop {
 .check-row input {
   width: 17px;
   height: 17px;
-  accent-color: var(--teal);
+  accent-color: var(--accent);
   margin: 0;
   flex-shrink: 0;
 }
 .check-wrap {
   gap: 10px;
   padding-block: 3px;
-  border-bottom: 1px solid #edf1f0;
+  border-bottom: 1px solid #eeede9;
 }
 .check-row.done {
   color: #8e9b99;
@@ -204,7 +204,7 @@ dialog::backdrop {
 }
 .progress {
   height: 6px;
-  background: #edf3f2;
+  background: #f2f1ed;
   border-radius: 9px;
   overflow: hidden;
 }
@@ -231,7 +231,7 @@ dialog::backdrop {
   font: inherit;
   line-height: 1.9;
   color: #435257;
-  background: #f6f8f7;
+  background: #faf9f7;
   margin: 0;
   border-radius: 13px;
   padding: 16px;
@@ -257,7 +257,7 @@ dialog::backdrop {
   width: min(480px, 100vw - 24px);
 }
 .chat-modal h2 {
-  color: var(--teal);
+  color: var(--accent);
 }
 .chat {
   height: min(635px, 92dvh - 110px);
@@ -296,10 +296,10 @@ dialog::backdrop {
   margin: 0 auto 18px;
   display: grid;
   place-items: center;
-  background: var(--mint);
+  background: var(--tint);
   width: 54px;
   height: 54px;
-  color: var(--teal);
+  color: var(--accent);
   border-radius: 18px;
 }
 .chat-intro h3 {
@@ -326,14 +326,14 @@ dialog::backdrop {
 }
 .chat-intro button svg,
 .source-link svg {
-  color: var(--teal);
+  color: var(--accent);
 }
 .chat-intro button:hover,
 .source-link:hover {
-  background: var(--mint);
+  background: var(--tint);
 }
 .bubble {
-  background: #f2f6f5;
+  background: #f6f5f3;
   border-radius: 4px 15px 15px 15px;
   max-width: 96%;
   padding: 12px 14px;
@@ -343,12 +343,12 @@ dialog::backdrop {
   align-self: flex-start;
 }
 .bubble.user {
-  background: #dff6ed;
+  background: #ffede3;
   align-self: flex-end;
   border-radius: 15px 4px 15px 15px;
 }
 .proposal {
-  border: 1px solid #c4e4d9;
+  border: 1px solid #eed2c2;
   border-radius: 13px;
   padding: 16px;
 }
@@ -365,7 +365,7 @@ dialog::backdrop {
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  border: 1px solid #dbe2e0;
+  border: 1px solid #e6e3df;
   border-radius: 16px;
   padding: 13px;
   flex-shrink: 0;
@@ -388,7 +388,7 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: var(--teal);
+  color: var(--accent);
   padding: 10px 0;
   line-height: 1.65;
 }
@@ -430,7 +430,7 @@ dialog::backdrop {
   color: #364445;
 }
 .source-link span {
-  color: var(--teal);
+  color: var(--accent);
   font-weight: 650;
 }
 .source-link svg,
@@ -494,11 +494,11 @@ dialog::backdrop {
 }
 .guide-text h4 {
   font-size: 15px;
-  color: #1e3934;
+  color: #2a313b;
   margin-top: 17px;
 }
 .guide-text a {
   margin-left: 2px;
-  background: var(--mint);
+  background: var(--tint);
   border-radius: 4px;
 }

@@ -44,12 +44,12 @@ async function tile({ url }: { url: string }, abort: AbortController) {
 }
 const space = (el: HTMLElement) => {
   const small = el.clientWidth < 550
-  const side = small ? 48 : Math.min(180, Math.round(el.clientWidth * 0.18))
+  const side = small ? 44 : Math.min(180, Math.round(el.clientWidth * 0.18))
   return {
     left: side,
-    right: side + (small ? 0 : 20),
-    top: Math.min(el.clientHeight * 0.29, small ? 133 : 170),
-    bottom: Math.min(el.clientHeight * 0.25, small ? 124 : 146),
+    right: small ? (el.clientHeight < 620 ? 86 : 52) : side + 20,
+    top: Math.min(el.clientHeight * 0.29, small ? 139 : 160),
+    bottom: Math.min(el.clientHeight * 0.29, small ? 124 : 145),
   }
 }
 type Hooks = { click: (p: Place) => void; move: () => void; fail: () => void; loaded: () => void }
@@ -93,12 +93,12 @@ export async function createMap(el: HTMLElement, raster: boolean, hooks: Hooks):
         group.clearLayers()
         for (const l of lines) {
           const path = l.coords.map(([lng, lat]): [number, number] => [lat, lng])
-          L.polyline(path, { interactive: false, color: 'white', opacity: 0.94, weight: 8 }).addTo(group)
+          L.polyline(path, { interactive: false, color: 'white', opacity: 0.95, weight: 7.5 }).addTo(group)
           L.polyline(path, {
             interactive: false,
             color: l.color,
-            weight: 5,
-            dashArray: l.estimated ? '7 9' : undefined,
+            weight: 4.5,
+            dashArray: l.estimated ? '6 9' : undefined,
           }).addTo(group)
         }
       },
@@ -163,9 +163,9 @@ export async function createMap(el: HTMLElement, raster: boolean, hooks: Hooks):
         ...(id === 'outline' ? {} : { filter: ['==', ['get', 'estimated'], id === 'estimate'] as const }),
         paint: {
           'line-color': id === 'outline' ? '#ffffff' : ['get', 'color'],
-          'line-width': id === 'outline' ? 9 : 5.5,
-          'line-opacity': 0.97,
-          ...(id === 'estimate' ? { 'line-dasharray': [1.2, 1.7] } : {}),
+          'line-width': id === 'outline' ? 7.5 : 4.5,
+          'line-opacity': 0.98,
+          ...(id === 'estimate' ? { 'line-dasharray': [1, 2] } : {}),
         },
       })
     }

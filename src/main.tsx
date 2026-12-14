@@ -248,7 +248,7 @@ function App() {
         </button>
         <nav>
           <button
-            className="current"
+            className={!compact || !mapView ? 'current' : ''}
             onClick={() => {
               setMapView(false)
               setFocus(null)
@@ -262,10 +262,37 @@ function App() {
             <Luggage />
             我的旅行
           </button>
+          {compact && (
+            <button
+              className={'mobile-toggle' + (mapView ? ' current' : '')}
+              onClick={() => {
+                setMapView(!mapView)
+                setPicking(false)
+              }}
+            >
+              {mapView ? (
+                <>
+                  <List />
+                  行程
+                </>
+              ) : (
+                <>
+                  <Map />
+                  地图
+                </>
+              )}
+            </button>
+          )}
           <button onClick={() => setPanel('check')}>
             <ClipboardCheck />
             出行清单
           </button>
+          {compact && (
+            <button className="mobile-ai" aria-label="AI 旅行助手" onClick={() => ai('chat')}>
+              <Sparkles />
+              AI 助手
+            </button>
+          )}
         </nav>
         <div className="top-actions">
           {db.status === 'error' ? (
@@ -356,6 +383,7 @@ function App() {
           onHover={onHover}
         />
         <TripMap
+          changeDay={changeDay}
           onGuide={guide}
           trip={trip}
           day={day}
@@ -368,29 +396,12 @@ function App() {
           hoverId={hover}
           onHover={onHover}
         />
-        <button className="assistant-btn" onClick={() => ai('chat')}>
-          <Sparkles size={19} fill="currentColor" />
-          AI 旅行助手
-        </button>
-        <button
-          className="mobile-toggle"
-          onClick={() => {
-            setMapView(!mapView)
-            setPicking(false)
-          }}
-        >
-          {mapView ? (
-            <>
-              <List size={17} />
-              行程
-            </>
-          ) : (
-            <>
-              <Map size={17} />
-              地图
-            </>
-          )}
-        </button>
+        {!compact && (
+          <button className="assistant-btn" onClick={() => ai('chat')}>
+            <Sparkles size={19} fill="currentColor" />
+            AI 旅行助手
+          </button>
+        )}
       </main>
       {db.status === 'error' && (
         <button className="sync-error" onClick={db.retry}>

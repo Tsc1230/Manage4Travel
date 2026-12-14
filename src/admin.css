@@ -37,20 +37,20 @@ dialog.admin-modal {
   gap: 12px;
   padding: 16px;
   border-radius: 14px;
-  background: #eff9f6;
-  color: #125847;
+  background: #fff3eb;
+  color: #803724;
 }
 .admin-spend strong {
   font-size: 28px;
   font-variant-numeric: tabular-nums;
 }
 .admin-spend strong span {
-  color: #49756d;
+  color: #885644;
   font-weight: 500;
   font-size: 16px;
 }
 .admin-spend .progress {
-  background: #d8ebe4;
+  background: #efdcd1;
 }
 .admin-spend .progress > div {
   background: var(--brand);
@@ -87,7 +87,7 @@ dialog.admin-modal {
   margin-top: 6px;
 }
 .admin-ok {
-  color: #087763;
+  color: #a53e26;
   font-size: 13px;
 }
 .admin-member,
@@ -126,7 +126,7 @@ dialog.admin-modal {
 }
 .admin-tools {
   padding: 14px;
-  background: #f6f9f8;
+  background: #f9f8f6;
   border-radius: 12px;
   margin-bottom: 12px;
 }
@@ -161,7 +161,7 @@ dialog.admin-modal {
   min-height: 26px;
   padding: 3px 0;
   font-size: 12px;
-  color: #087763;
+  color: #a53e26;
   line-height: 1.5;
   flex-shrink: 0;
 }

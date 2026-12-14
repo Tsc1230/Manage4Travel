@@ -3,30 +3,30 @@ button.ai-control {
   width: 100%;
   min-width: 0;
   flex: none;
-  border: 1px solid #d7ebe5;
+  border: 1px solid #ecdcd1;
   border-radius: 11px;
   padding: 10px 11px;
-  background: #f5fbf9;
-  color: #21685b;
+  background: #fffaf6;
+  color: #98432b;
   font-size: 13px;
 }
 button.ai-control strong {
   font-weight: 500;
   margin-left: auto;
-  color: #203f3a;
+  color: #272e37;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .ai-control .own-key {
-  color: #167866;
+  color: #9d482d;
   font-size: 11px;
-  background: #e0f3ec;
+  background: #ffebe0;
   padding: 2px 4px;
   border-radius: 5px;
 }
 .ai-control:hover {
-  background: #e8f7f2;
+  background: #fff1e9;
 }
 .guide .ai-control {
   margin-bottom: 14px;
@@ -62,15 +62,15 @@ button.ai-control strong {
   gap: 6px;
 }
 .ai-options .effort button {
-  border: 1px solid #dce3e2;
+  border: 1px solid #dededb;
   border-radius: 9px;
   font-size: 13px;
   padding: 10px 0;
 }
 .ai-options .effort button[aria-pressed='true'] {
-  background: #e8f7f2;
-  color: #007c68;
-  border-color: #4ab39d;
+  background: #fff1e9;
+  color: #a53418;
+  border-color: #e17a5e;
   font-weight: 600;
 }
 .ai-options .ai-disclosure {
@@ -79,7 +79,7 @@ button.ai-control strong {
   color: #435d58;
   line-height: 1.7;
   border-radius: 12px;
-  background: #f2f7f5;
+  background: #f7f6f4;
 }
 .ai-options .ai-disclosure b {
   display: block;
